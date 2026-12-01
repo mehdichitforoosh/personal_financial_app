@@ -1,0 +1,516 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:personal_financial_app/core/storage/database/database_helper.dart';
+import 'package:personal_financial_app/core/storage/database/tables/account_table.dart';
+import 'package:personal_financial_app/core/storage/database/tables/category_table.dart';
+import 'package:personal_financial_app/core/storage/database/tables/ledger_entry_table.dart';
+import 'package:personal_financial_app/core/storage/database/tables/transaction_table.dart';
+import 'package:personal_financial_app/core/storage/database/tables/transaction_split_table.dart';
+import 'package:personal_financial_app/features/accounts/data/sqlite_account_repository.dart';
+import 'package:personal_financial_app/features/accounts/domain/account.dart';
+import 'package:personal_financial_app/features/accounts/domain/create_account.dart';
+import 'package:personal_financial_app/features/transactions/data/sqlite_transaction_repository.dart';
+import 'package:personal_financial_app/features/transactions/domain/create_financial_transaction.dart';
+import 'package:personal_financial_app/features/transactions/domain/create_split_expense.dart';
+import 'package:personal_financial_app/features/transactions/domain/financial_transaction.dart';
+import 'package:personal_financial_app/features/transactions/domain/transaction_kind.dart';
+
+void main() {
+  final databaseHelper = DatabaseHelper.instance;
+  late SqliteAccountRepository accountRepository;
+  late SqliteTransactionRepository transactionRepository;
+  late String accountId;
+
+  setUp(() async {
+    await databaseHelper.initialize(inMemory: true);
+    accountRepository = SqliteAccountRepository(databaseHelper);
+    transactionRepository = SqliteTransactionRepository(databaseHelper);
+    await CreateAccount(accountRepository)(
+      name: 'Main account',
+      type: AccountType.bank,
+      currencyCode: 'IRR',
+      openingBalanceMinor: 10000,
+      openingBalanceDate: DateTime(2026, 12, 1),
+    );
+    accountId = (await accountRepository.getAccounts()).single.id;
+  });
+
+  tearDown(() async {
+    await databaseHelper.close();
+  });
+
+  test(
+    'income and expense update the ledger and derived account balance',
+    () async {
+      final createTransaction = CreateFinancialTransaction(
+        transactionRepository,
+      );
+      await createTransaction(
+        kind: TransactionKind.expense,
+        accountId: accountId,
+        categoryId: 'expense_food',
+        amountMinor: 2500,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 1, 10),
+        payee: 'Market',
+      );
+      await createTransaction(
+        kind: TransactionKind.income,
+        accountId: accountId,
+        categoryId: 'income_salary',
+        amountMinor: 5000,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 1, 12),
+      );
+
+      final account = (await accountRepository.getAccounts()).single;
+      final recent = await transactionRepository.getRecent();
+
+      expect(account.currentBalanceMinor, 12500);
+      expect(recent, hasLength(2));
+      expect(recent.first.kind, TransactionKind.income);
+      expect(recent.last.kind, TransactionKind.expense);
+    },
+  );
+
+  test(
+    'invalid currency does not partially post transaction or ledger',
+    () async {
+      final createTransaction = CreateFinancialTransaction(
+        transactionRepository,
+      );
+
+      await expectLater(
+        createTransaction(
+          kind: TransactionKind.expense,
+          accountId: accountId,
+          categoryId: 'expense_food',
+          amountMinor: 2500,
+          currencyCode: 'USD',
+          occurredAt: DateTime(2026, 12, 1),
+        ),
+        throwsStateError,
+      );
+
+      final database = await databaseHelper.db;
+      expect(await database.query(TransactionTable.tableName), isEmpty);
+      expect(await database.query(LedgerEntryTable.tableName), isEmpty);
+      expect(
+        (await accountRepository.getAccounts()).single.currentBalanceMinor,
+        10000,
+      );
+    },
+  );
+
+  test(
+    'rejects zero and negative transaction amounts before persistence',
+    () async {
+      final createTransaction = CreateFinancialTransaction(
+        transactionRepository,
+      );
+
+      for (final amount in [0, -1]) {
+        await expectLater(
+          createTransaction(
+            kind: TransactionKind.expense,
+            accountId: accountId,
+            categoryId: 'expense_food',
+            amountMinor: amount,
+            currencyCode: 'IRR',
+            occurredAt: DateTime(2026, 12, 1),
+          ),
+          throwsArgumentError,
+        );
+      }
+
+      final database = await databaseHelper.db;
+      expect(await database.query(TransactionTable.tableName), isEmpty);
+      expect(await database.query(LedgerEntryTable.tableName), isEmpty);
+    },
+  );
+
+  test('posts the smallest valid amount and trims optional text', () async {
+    await CreateFinancialTransaction(transactionRepository)(
+      kind: TransactionKind.expense,
+      accountId: accountId,
+      categoryId: 'expense_food',
+      amountMinor: 1,
+      currencyCode: 'IRR',
+      occurredAt: DateTime(2026, 12, 1),
+      payee: '  Shop  ',
+      note: '   ',
+    );
+
+    final database = await databaseHelper.db;
+    final transaction = (await database.query(
+      TransactionTable.tableName,
+    )).single;
+    final ledger = (await database.query(LedgerEntryTable.tableName)).single;
+    expect(transaction[TransactionTable.amountMinor], 1);
+    expect(transaction[TransactionTable.payee], 'Shop');
+    expect(transaction[TransactionTable.note], isNull);
+    expect(ledger[LedgerEntryTable.amountMinorSigned], -1);
+    expect(
+      (await accountRepository.getAccounts()).single.currentBalanceMinor,
+      9999,
+    );
+  });
+
+  test(
+    'preserves int64 maximum amounts and exact offsetting ledger entries',
+    () async {
+      const largestSqliteInteger = 9223372036854775807;
+      final createTransaction = CreateFinancialTransaction(
+        transactionRepository,
+      );
+
+      await createTransaction(
+        kind: TransactionKind.income,
+        accountId: accountId,
+        categoryId: 'income_salary',
+        amountMinor: largestSqliteInteger,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 1),
+      );
+      await createTransaction(
+        kind: TransactionKind.expense,
+        accountId: accountId,
+        categoryId: 'expense_food',
+        amountMinor: largestSqliteInteger,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 1),
+      );
+
+      final database = await databaseHelper.db;
+      final ledger = await database.query(LedgerEntryTable.tableName);
+      expect(
+        ledger.map((entry) => entry[LedgerEntryTable.amountMinorSigned]),
+        containsAll([largestSqliteInteger, -largestSqliteInteger]),
+      );
+      expect(
+        (await accountRepository.getAccounts()).single.currentBalanceMinor,
+        10000,
+      );
+    },
+  );
+
+  test(
+    'rejects unavailable accounts and categories without partial writes',
+    () async {
+      final database = await databaseHelper.db;
+      final createTransaction = CreateFinancialTransaction(
+        transactionRepository,
+      );
+
+      await database.update(
+        AccountTable.tableName,
+        {AccountTable.isArchived: 1},
+        where: '${AccountTable.id} = ?',
+        whereArgs: [accountId],
+      );
+      await expectLater(
+        createTransaction(
+          kind: TransactionKind.expense,
+          accountId: accountId,
+          categoryId: 'expense_food',
+          amountMinor: 100,
+          currencyCode: 'IRR',
+          occurredAt: DateTime(2026, 12, 1),
+        ),
+        throwsStateError,
+      );
+
+      await database.update(
+        AccountTable.tableName,
+        {AccountTable.isArchived: 0},
+        where: '${AccountTable.id} = ?',
+        whereArgs: [accountId],
+      );
+      await database.update(
+        CategoryTable.tableName,
+        {CategoryTable.isArchived: 1},
+        where: '${CategoryTable.id} = ?',
+        whereArgs: ['expense_food'],
+      );
+      await expectLater(
+        createTransaction(
+          kind: TransactionKind.expense,
+          accountId: accountId,
+          categoryId: 'expense_food',
+          amountMinor: 100,
+          currencyCode: 'IRR',
+          occurredAt: DateTime(2026, 12, 1),
+        ),
+        throwsStateError,
+      );
+
+      await expectLater(
+        createTransaction(
+          kind: TransactionKind.expense,
+          accountId: accountId,
+          categoryId: 'income_salary',
+          amountMinor: 100,
+          currencyCode: 'IRR',
+          occurredAt: DateTime(2026, 12, 1),
+        ),
+        throwsStateError,
+      );
+      expect(await database.query(TransactionTable.tableName), isEmpty);
+      expect(await database.query(LedgerEntryTable.tableName), isEmpty);
+    },
+  );
+
+  test(
+    'duplicate transaction IDs roll back without adding a ledger entry',
+    () async {
+      final transaction = FinancialTransaction(
+        id: 'duplicate-id',
+        kind: TransactionKind.income,
+        accountId: accountId,
+        categoryId: 'income_salary',
+        amountMinor: 100,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 1),
+      );
+      await transactionRepository.create(transaction);
+
+      await expectLater(
+        transactionRepository.create(transaction),
+        throwsA(anything),
+      );
+
+      final database = await databaseHelper.db;
+      expect(await database.query(TransactionTable.tableName), hasLength(1));
+      expect(await database.query(LedgerEntryTable.tableName), hasLength(1));
+      expect(
+        (await accountRepository.getAccounts()).single.currentBalanceMinor,
+        10100,
+      );
+    },
+  );
+
+  test(
+    'split expense persists allocations and exactly one ledger movement',
+    () async {
+      await CreateSplitExpense(
+        CreateFinancialTransaction(transactionRepository),
+      )(
+        accountId: accountId,
+        amountMinor: 1000,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 1, 13),
+        splits: const [
+          TransactionSplit(categoryId: 'expense_food', amountMinor: 400),
+          TransactionSplit(categoryId: 'expense_transport', amountMinor: 600),
+        ],
+      );
+
+      final database = await databaseHelper.db;
+      final transaction = (await database.query(
+        TransactionTable.tableName,
+      )).single;
+      final splits = await database.query(TransactionSplitTable.tableName);
+      final ledger = await database.query(LedgerEntryTable.tableName);
+      final recent = (await transactionRepository.getRecent()).single;
+      expect(transaction[TransactionTable.categoryId], isNull);
+      expect(splits, hasLength(2));
+      expect(
+        splits.map((split) => split[TransactionSplitTable.amountMinor]),
+        containsAll([400, 600]),
+      );
+      expect(ledger, hasLength(1));
+      expect(ledger.single[LedgerEntryTable.amountMinorSigned], -1000);
+      expect(recent.isSplit, isTrue);
+      expect(recent.categoryNameEn, isEmpty);
+      expect(
+        (await accountRepository.getAccounts()).single.currentBalanceMinor,
+        9000,
+      );
+    },
+  );
+
+  test(
+    'rejects split amount mismatch, zero, negative, and duplicate categories',
+    () async {
+      final createTransaction = CreateFinancialTransaction(
+        transactionRepository,
+      );
+      final badSplits = <List<TransactionSplit>>[
+        const [TransactionSplit(categoryId: 'expense_food', amountMinor: 1000)],
+        const [
+          TransactionSplit(categoryId: 'expense_food', amountMinor: 400),
+          TransactionSplit(categoryId: 'expense_transport', amountMinor: 599),
+        ],
+        const [
+          TransactionSplit(categoryId: 'expense_food', amountMinor: 0),
+          TransactionSplit(categoryId: 'expense_transport', amountMinor: 1000),
+        ],
+        const [
+          TransactionSplit(categoryId: 'expense_food', amountMinor: -1),
+          TransactionSplit(categoryId: 'expense_transport', amountMinor: 1001),
+        ],
+        const [
+          TransactionSplit(categoryId: 'expense_food', amountMinor: 400),
+          TransactionSplit(categoryId: 'expense_food', amountMinor: 600),
+        ],
+      ];
+      for (final splits in badSplits) {
+        await expectLater(
+          createTransaction(
+            kind: TransactionKind.expense,
+            accountId: accountId,
+            categoryId: null,
+            amountMinor: 1000,
+            currencyCode: 'IRR',
+            occurredAt: DateTime(2026, 12, 1),
+            splits: splits,
+          ),
+          throwsArgumentError,
+        );
+      }
+      await expectLater(
+        CreateSplitExpense(CreateFinancialTransaction(transactionRepository))(
+          accountId: accountId,
+          amountMinor: 1000,
+          currencyCode: 'IRR',
+          occurredAt: DateTime(2026, 12, 1),
+          splits: const [],
+        ),
+        throwsArgumentError,
+      );
+
+      final database = await databaseHelper.db;
+      expect(await database.query(TransactionTable.tableName), isEmpty);
+      expect(await database.query(TransactionSplitTable.tableName), isEmpty);
+      expect(await database.query(LedgerEntryTable.tableName), isEmpty);
+    },
+  );
+
+  test(
+    'rejects missing, archived, and wrong-type split categories atomically',
+    () async {
+      final database = await databaseHelper.db;
+      final createTransaction = CreateFinancialTransaction(
+        transactionRepository,
+      );
+      final scenarios = <List<TransactionSplit>>[
+        const [
+          TransactionSplit(categoryId: 'expense_food', amountMinor: 500),
+          TransactionSplit(categoryId: 'missing_category', amountMinor: 500),
+        ],
+        const [
+          TransactionSplit(categoryId: 'expense_food', amountMinor: 500),
+          TransactionSplit(categoryId: 'income_salary', amountMinor: 500),
+        ],
+      ];
+      await database.update(
+        CategoryTable.tableName,
+        {CategoryTable.isArchived: 1},
+        where: '${CategoryTable.id} = ?',
+        whereArgs: ['expense_transport'],
+      );
+      final archived = const [
+        TransactionSplit(categoryId: 'expense_food', amountMinor: 500),
+        TransactionSplit(categoryId: 'expense_transport', amountMinor: 500),
+      ];
+
+      for (final splits in [...scenarios, archived]) {
+        await expectLater(
+          createTransaction(
+            kind: TransactionKind.expense,
+            accountId: accountId,
+            categoryId: null,
+            amountMinor: 1000,
+            currencyCode: 'IRR',
+            occurredAt: DateTime(2026, 12, 1),
+            splits: splits,
+          ),
+          throwsStateError,
+        );
+        expect(await database.query(TransactionTable.tableName), isEmpty);
+        expect(await database.query(TransactionSplitTable.tableName), isEmpty);
+        expect(await database.query(LedgerEntryTable.tableName), isEmpty);
+      }
+    },
+  );
+
+  test('rolls back header and allocations if a split insert fails', () async {
+    final database = await databaseHelper.db;
+    await database.execute('''
+      CREATE TRIGGER reject_test_split
+      BEFORE INSERT ON ${TransactionSplitTable.tableName}
+      BEGIN
+        SELECT RAISE(ABORT, 'test split failure');
+      END
+    ''');
+
+    await expectLater(
+      CreateFinancialTransaction(transactionRepository)(
+        kind: TransactionKind.expense,
+        accountId: accountId,
+        categoryId: null,
+        amountMinor: 1000,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 1),
+        splits: const [
+          TransactionSplit(categoryId: 'expense_food', amountMinor: 400),
+          TransactionSplit(categoryId: 'expense_transport', amountMinor: 600),
+        ],
+      ),
+      throwsA(anything),
+    );
+    expect(await database.query(TransactionTable.tableName), isEmpty);
+    expect(await database.query(TransactionSplitTable.tableName), isEmpty);
+    expect(await database.query(LedgerEntryTable.tableName), isEmpty);
+    expect(
+      (await accountRepository.getAccounts()).single.currentBalanceMinor,
+      10000,
+    );
+  });
+
+  test('split allocations preserve the largest SQLite int64 amount', () async {
+    const largestSqliteInteger = 9223372036854775807;
+    await CreateFinancialTransaction(transactionRepository)(
+      kind: TransactionKind.expense,
+      accountId: accountId,
+      categoryId: null,
+      amountMinor: largestSqliteInteger,
+      currencyCode: 'IRR',
+      occurredAt: DateTime(2026, 12, 1),
+      splits: const [
+        TransactionSplit(
+          categoryId: 'expense_food',
+          amountMinor: 9223372036854775806,
+        ),
+        TransactionSplit(categoryId: 'expense_transport', amountMinor: 1),
+      ],
+    );
+
+    final database = await databaseHelper.db;
+    final splits = await database.query(TransactionSplitTable.tableName);
+    final ledger = (await database.query(LedgerEntryTable.tableName)).single;
+    expect(
+      splits.map((split) => split[TransactionSplitTable.amountMinor]).toSet(),
+      {9223372036854775806, 1},
+    );
+    expect(ledger[LedgerEntryTable.amountMinorSigned], -largestSqliteInteger);
+  });
+
+  test('transaction query limits reject out-of-range values', () async {
+    await expectLater(
+      transactionRepository.getRecent(limit: 0),
+      throwsArgumentError,
+    );
+    await expectLater(
+      transactionRepository.getRecent(limit: 101),
+      throwsArgumentError,
+    );
+    await expectLater(
+      transactionRepository.getHistory(limit: 0),
+      throwsArgumentError,
+    );
+    await expectLater(
+      transactionRepository.getHistory(limit: 501),
+      throwsArgumentError,
+    );
+  });
+}

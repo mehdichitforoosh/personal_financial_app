@@ -1,0 +1,13 @@
+import 'financial_transaction.dart';
+import 'transaction_category.dart';
+import 'transaction_kind.dart';
+
+abstract interface class TransactionRepository {
+  Future<void> create(FinancialTransaction transaction);
+
+  Future<List<TransactionCategory>> getCategories(TransactionKind kind);
+
+  Future<List<RecentTransaction>> getRecent({int limit = 5});
+
+  Future<List<RecentTransaction>> getHistory({int limit = 100});
+}
