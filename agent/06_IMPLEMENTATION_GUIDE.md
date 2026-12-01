@@ -125,6 +125,17 @@ preview/confirmation. - Restore into temporary database, validate, then
 replace. - Encryption before public release or a clearly disclosed
 restricted beta.
 
+Current backup implementation: version 1 exports all current SQLite
+tables into a user-selected `.pfa` file, protected with AES-256-GCM and
+PBKDF2-HMAC-SHA256 using a user-entered passphrase. Restore validates
+the authenticated archive and its schema in a separate in-memory
+database before atomically replacing live table data. The current schema
+version must match; automatic migration of older backup archives is not
+implemented. Receipt images and other attachments are explicitly
+omitted. Losing the passphrase makes the backup unrecoverable. This
+protects exported backup files only; it does not encrypt the live
+database or provide cloud backup/sync.
+
 Tests: - Backup/restore round trip. - Corrupt archive rejection. -
 Unsupported version rejection. - Missing attachment handling. -
 Migration after restore.
@@ -150,6 +161,9 @@ confirms the path.
 -   Use responsive layouts for different phone sizes.
 -   Use safe-area-aware layouts.
 -   Make Persian RTL a tested layout, not merely a locale setting.
+-   Use Shamsi dates and the Persian date picker by default, with the
+    user's calendar preference applied consistently; keep stored dates
+    Gregorian.
 -   Keep amount entry fast and ergonomic.
 -   Use explicit currency labels beside amounts.
 -   Avoid ambiguous red/green-only meaning.

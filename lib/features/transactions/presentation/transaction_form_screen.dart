@@ -121,6 +121,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         ..invalidate(accountsProvider)
         ..invalidate(recentTransactionsProvider)
         ..invalidate(transactionHistoryProvider)
+        ..invalidate(filteredTransactionHistoryProvider)
         ..invalidate(monthlyCashFlowProvider);
       if (widget.kind == TransactionKind.expense) {
         ref

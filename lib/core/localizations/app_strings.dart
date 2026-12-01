@@ -186,6 +186,12 @@ class AppStrings {
   String get english => isPersian ? 'انگلیسی' : 'English';
   String get financialPreferences =>
       isPersian ? 'ترجیحات مالی' : 'Financial preferences';
+  String get calendarSystem => isPersian ? 'تقویم' : 'Calendar';
+  String get calendarSystemDescription => isPersian
+      ? 'تقویم شمسی یا میلادی برای نمایش تاریخ‌ها'
+      : 'Calendar used to display and select dates';
+  String get shamsiCalendar => isPersian ? 'شمسی' : 'Shamsi';
+  String get gregorianCalendar => isPersian ? 'میلادی' : 'Gregorian';
   String get baseCurrency => isPersian ? 'واحد پول پایه' : 'Base currency';
   String get baseCurrencyDescription => isPersian
       ? 'واحد پیش‌فرض برای گزارش‌ها و حساب‌های جدید'
@@ -408,6 +414,37 @@ class AppStrings {
   String get backupDescription => isPersian
       ? 'خروجی و بازیابی داده‌های محلی'
       : 'Export and restore local data';
+  String get backupEncryptionNotice => isPersian
+      ? 'فایل پشتیبان با رمز عبور شما رمزگذاری می‌شود.'
+      : 'The backup file is encrypted with your passphrase.';
+  String get backupPassphraseWarning => isPersian
+      ? 'اگر این عبارت را فراموش کنید، بازیابی پشتیبان ممکن نیست. آن را در جای امنی نگه دارید.'
+      : 'If you forget this passphrase, the backup cannot be recovered. Keep it somewhere safe.';
+  String get backupAttachmentsNotice => isPersian
+      ? 'تصاویر و پیوست‌ها در این نسخه از پشتیبان‌گیری نمی‌شوند.'
+      : 'Receipt images and other attachments are not included in this backup.';
+  String get createBackup => isPersian ? 'ایجاد پشتیبان' : 'Create backup';
+  String get restoreBackup => isPersian ? 'بازیابی پشتیبان' : 'Restore backup';
+  String get backupPassphrase => isPersian ? 'عبارت عبور' : 'Passphrase';
+  String get confirmBackupPassphrase =>
+      isPersian ? 'تکرار عبارت عبور' : 'Confirm passphrase';
+  String get backupPassphraseTooShort => isPersian
+      ? 'عبارت عبور باید حداقل ۸ نویسه باشد.'
+      : 'The passphrase must be at least 8 characters.';
+  String get backupPassphraseMismatch =>
+      isPersian ? 'عبارت‌های عبور یکسان نیستند.' : 'Passphrases do not match.';
+  String get restoreConfirmation => isPersian
+      ? 'با بازیابی، تمام داده‌های فعلی با اطلاعات داخل پشتیبان جایگزین می‌شوند. این کار قابل بازگشت نیست.'
+      : 'Restoring replaces all current data with the contents of this backup. This cannot be undone.';
+  String get backupCreated =>
+      isPersian ? 'فایل پشتیبان ذخیره شد.' : 'Backup file saved.';
+  String get backupRestored => isPersian
+      ? 'پشتیبان با موفقیت بازیابی شد.'
+      : 'Backup restored successfully.';
+  String get backupFailed => isPersian
+      ? 'عملیات پشتیبان‌گیری ناموفق بود:'
+      : 'Backup operation failed:';
+  String get continueLabel => isPersian ? 'ادامه' : 'Continue';
   String get settingsDescription => isPersian
       ? 'زبان، پوسته و واحد پول پایه'
       : 'Language, theme, base currency';

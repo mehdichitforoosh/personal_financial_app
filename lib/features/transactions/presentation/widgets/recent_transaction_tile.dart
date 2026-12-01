@@ -1,20 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:enefty_icons/enefty_icons.dart';
 
-import '../../../../core/extensions/jalali_extensions.dart';
+import '../../../../core/dates/app_calendar.dart';
+import '../../../../core/dates/calendar_system.dart';
 import '../../../../core/localizations/app_strings.dart';
 import '../../../../core/money/money_formatter.dart';
+import '../../../settings/providers/settings_providers.dart';
 import '../../domain/financial_transaction.dart';
 import '../../domain/transaction_kind.dart';
 
-class RecentTransactionTile extends StatelessWidget {
+class RecentTransactionTile extends ConsumerWidget {
   const RecentTransactionTile({required this.transaction, super.key});
 
   final RecentTransaction transaction;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final languageCode = Localizations.localeOf(context).languageCode;
+    final calendarSystem =
+        ref.watch(appPreferencesProvider).asData?.value.calendarSystem ??
+        CalendarSystem.shamsi;
     final isIncome = transaction.kind == TransactionKind.income;
     final strings = AppStrings.of(context);
     final amount = MoneyFormatter.format(
@@ -45,7 +51,7 @@ class RecentTransactionTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(
-        '${transaction.accountName} · ${_formatDate(transaction.occurredAt, languageCode)}',
+        '${transaction.accountName} · ${formatAppDate(transaction.occurredAt, languageCode: languageCode, calendarSystem: calendarSystem)}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -59,15 +65,5 @@ class RecentTransactionTile extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _formatDate(DateTime date, String languageCode) {
-    final local = date.toLocal();
-    if (languageCode == 'fa') {
-      return local.toShamsiDate();
-    }
-    final day = local.day.toString().padLeft(2, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    return '${local.year}/$month/$day';
   }
 }

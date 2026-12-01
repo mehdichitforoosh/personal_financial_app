@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/dates/app_calendar.dart';
+import '../../../core/dates/calendar_system.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/currency_precision.dart';
 import '../../../core/utils/localized_integer.dart';
@@ -9,6 +11,7 @@ import '../../accounts/domain/account.dart';
 import '../../accounts/providers/account_providers.dart';
 import '../../activity/providers/activity_providers.dart';
 import '../../dashboard/providers/dashboard_providers.dart';
+import '../../settings/providers/settings_providers.dart';
 import '../../transactions/presentation/widgets/transaction_amount_field.dart';
 import '../domain/transfer_failure.dart';
 import '../providers/transfer_providers.dart';
@@ -137,9 +140,19 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            MaterialLocalizations.of(
-                              context,
-                            ).formatMediumDate(_occurredAt),
+                            formatAppDate(
+                              _occurredAt,
+                              languageCode: Localizations.localeOf(
+                                context,
+                              ).languageCode,
+                              calendarSystem:
+                                  ref
+                                      .watch(appPreferencesProvider)
+                                      .asData
+                                      ?.value
+                                      .calendarSystem ??
+                                  CalendarSystem.shamsi,
+                            ),
                           ),
                         ),
                         const Icon(Icons.calendar_today_outlined),
@@ -175,8 +188,11 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
   }
 
   Future<void> _selectDate() async {
-    final selected = await showDatePicker(
+    final selected = await showAppDatePicker(
       context: context,
+      calendarSystem:
+          ref.read(appPreferencesProvider).asData?.value.calendarSystem ??
+          CalendarSystem.shamsi,
       initialDate: _occurredAt,
       firstDate: DateTime(1900),
       lastDate: DateTime(2200),
@@ -216,7 +232,8 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
       ref
         ..invalidate(accountsProvider)
         ..invalidate(recentTransactionsProvider)
-        ..invalidate(transactionHistoryProvider);
+        ..invalidate(transactionHistoryProvider)
+        ..invalidate(filteredTransactionHistoryProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,

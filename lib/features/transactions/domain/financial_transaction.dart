@@ -71,3 +71,61 @@ class MonthlyTransactionTotals {
   final int incomeMinor;
   final int expenseMinor;
 }
+
+class TransactionHistoryFilter {
+  const TransactionHistoryFilter({
+    this.query,
+    this.kind,
+    this.accountId,
+    this.categoryId,
+    this.currencyCode,
+    this.fromDate,
+    this.toDate,
+    this.minimumAmountMinor,
+    this.maximumAmountMinor,
+    this.limit = 100,
+    this.offset = 0,
+  });
+
+  final String? query;
+  final TransactionKind? kind;
+  final String? accountId;
+  final String? categoryId;
+  final String? currencyCode;
+  final DateTime? fromDate;
+  final DateTime? toDate;
+  final int? minimumAmountMinor;
+  final int? maximumAmountMinor;
+  final int limit;
+  final int offset;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TransactionHistoryFilter &&
+      other.query == query &&
+      other.kind == kind &&
+      other.accountId == accountId &&
+      other.categoryId == categoryId &&
+      other.currencyCode == currencyCode &&
+      other.fromDate == fromDate &&
+      other.toDate == toDate &&
+      other.minimumAmountMinor == minimumAmountMinor &&
+      other.maximumAmountMinor == maximumAmountMinor &&
+      other.limit == limit &&
+      other.offset == offset;
+
+  @override
+  int get hashCode => Object.hash(
+    query,
+    kind,
+    accountId,
+    categoryId,
+    currencyCode,
+    fromDate,
+    toDate,
+    minimumAmountMinor,
+    maximumAmountMinor,
+    limit,
+    offset,
+  );
+}

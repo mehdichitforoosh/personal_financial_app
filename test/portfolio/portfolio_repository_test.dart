@@ -100,6 +100,19 @@ void main() {
   });
 
   test(
+    'edits asset description without changing financial interpretation',
+    () async {
+      await repository.createAsset(_asset('metadata', currency: 'USD'));
+      await repository.updateAssetName('metadata', 'Updated name');
+      final asset = (await repository.getAsset('metadata'))!;
+      expect(asset.name, 'Updated name');
+      expect(asset.assetClass, AssetClass.gold);
+      expect(asset.quantityUnit, 'gram');
+      expect(asset.valuationCurrencyCode, 'USD');
+    },
+  );
+
+  test(
     'selects latest valuation by chronology and honors as-of dates',
     () async {
       await repository.createAsset(_asset('timeline'));
@@ -136,6 +149,10 @@ void main() {
           asOfDate: DateTime(2023, 12, 31),
         ))!.latestValuation,
         isNull,
+      );
+      expect(
+        await (await helper.db).query(LedgerEntryTable.tableName),
+        isEmpty,
       );
     },
   );

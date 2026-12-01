@@ -32,7 +32,8 @@ expansion.
 -   Persian language and complete RTL layouts.
 -   English language and LTR layouts.
 -   Jalali calendar as a first-class display option; Gregorian dates
-    retained internally.
+    retained internally. Shamsi is the default display calendar and
+    uses a Persian date picker; Gregorian display is an optional setting.
 -   Toman and Rial support, with explicit conversion rules.
 -   Multi-currency accounts, transactions, and assets.
 -   Persian and Latin digits, configurable by user.

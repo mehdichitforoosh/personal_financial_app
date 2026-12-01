@@ -4,6 +4,7 @@ import 'package:enefty_icons/enefty_icons.dart';
 
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/currency_precision.dart';
+import '../../../core/dates/calendar_system.dart';
 import '../domain/app_preferences.dart';
 import '../providers/settings_providers.dart';
 import 'widgets/preference_choice_chips.dart';
@@ -47,6 +48,13 @@ class SettingsScreen extends ConsumerWidget {
                 .read(appPreferencesProvider.notifier)
                 .setBaseCurrency(currency),
           ),
+          onCalendarChanged: (calendar) => _update(
+            context,
+            ref,
+            () => ref
+                .read(appPreferencesProvider.notifier)
+                .setCalendarSystem(calendar),
+          ),
         ),
       ),
     );
@@ -75,12 +83,14 @@ class _SettingsContent extends StatelessWidget {
     required this.onLanguageChanged,
     required this.onThemeChanged,
     required this.onCurrencyChanged,
+    required this.onCalendarChanged,
   });
 
   final AppPreferences preferences;
   final ValueChanged<String> onLanguageChanged;
   final ValueChanged<AppThemePreference> onThemeChanged;
   final ValueChanged<String> onCurrencyChanged;
+  final ValueChanged<CalendarSystem> onCalendarChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -119,6 +129,19 @@ class _SettingsContent extends StatelessWidget {
         SettingsSectionCard(
           title: strings.financialPreferences,
           children: [
+            SettingsPreferenceTile(
+              icon: EneftyIcons.calendar_2_outline,
+              title: strings.calendarSystem,
+              subtitle: strings.calendarSystemDescription,
+              child: PreferenceChoiceChips<CalendarSystem>(
+                values: CalendarSystem.values,
+                selectedValue: preferences.calendarSystem,
+                labelFor: (value) => value == CalendarSystem.shamsi
+                    ? strings.shamsiCalendar
+                    : strings.gregorianCalendar,
+                onSelected: onCalendarChanged,
+              ),
+            ),
             SettingsPreferenceTile(
               icon: EneftyIcons.money_change_outline,
               title: strings.baseCurrency,

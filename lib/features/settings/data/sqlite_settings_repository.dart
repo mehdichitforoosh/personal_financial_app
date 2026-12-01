@@ -1,5 +1,6 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../../../core/dates/calendar_system.dart';
 import '../../../core/storage/database/database_helper.dart';
 import '../../../core/storage/database/tables/app_setting_table.dart';
 import '../../../core/money/currency_precision.dart';
@@ -28,6 +29,7 @@ class SqliteSettingsRepository implements SettingsRepository {
           isSupportedCurrencyCode(values['base_currency_code'] ?? '')
           ? values['base_currency_code']!
           : 'IRR',
+      calendarSystem: CalendarSystem.fromStorage(values['calendar_system']),
     );
   }
 
@@ -50,6 +52,7 @@ class SqliteSettingsRepository implements SettingsRepository {
       'language_code': preferences.languageCode,
       'theme_mode': preferences.theme.storageValue,
       'base_currency_code': preferences.baseCurrencyCode,
+      'calendar_system': preferences.calendarSystem.storageValue,
     };
     for (final entry in values.entries) {
       batch.insert(AppSettingTable.tableName, {

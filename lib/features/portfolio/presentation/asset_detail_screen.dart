@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/dates/app_calendar.dart';
+import '../../../core/dates/calendar_system.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/money_formatter.dart';
 import '../domain/portfolio_models.dart';
 import '../providers/portfolio_providers.dart';
+import '../../settings/providers/settings_providers.dart';
 
 class AssetDetailScreen extends ConsumerWidget {
   const AssetDetailScreen({required this.assetId, super.key});
@@ -105,6 +108,9 @@ class AssetDetailScreen extends ConsumerWidget {
     AppStrings strings,
   ) {
     final language = strings.isPersian ? 'fa' : 'en';
+    final calendarSystem =
+        ref.watch(appPreferencesProvider).asData?.value.calendarSystem ??
+        CalendarSystem.shamsi;
     final latest = asset.latestValuation;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -132,7 +138,15 @@ class AssetDetailScreen extends ConsumerWidget {
                       languageCode: language,
                     ),
             ),
-            trailing: latest == null ? null : Text(_date(latest.valuationDate)),
+            trailing: latest == null
+                ? null
+                : Text(
+                    formatAppDate(
+                      latest.valuationDate,
+                      languageCode: language,
+                      calendarSystem: calendarSystem,
+                    ),
+                  ),
           ),
         ),
         if (!asset.isArchived) ...[
@@ -173,9 +187,11 @@ class AssetDetailScreen extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               title: Text('${holding.quantityText} ${asset.quantityUnit}'),
               subtitle: Text(
-                holding.acquisitionCostMinor == null
-                    ? (holding.notes ?? '')
-                    : '${strings.acquisitionCost}: ${MoneyFormatter.format(amountMinor: holding.acquisitionCostMinor!, currencyCode: holding.costCurrencyCode!, languageCode: language)}',
+                [
+                  if (holding.acquisitionCostMinor != null)
+                    '${strings.acquisitionCost}: ${MoneyFormatter.format(amountMinor: holding.acquisitionCostMinor!, currencyCode: holding.costCurrencyCode!, languageCode: language)}',
+                  if (holding.notes?.isNotEmpty == true) holding.notes!,
+                ].join(' · '),
               ),
               trailing: !asset.isArchived
                   ? IconButton(
@@ -211,7 +227,15 @@ class AssetDetailScreen extends ConsumerWidget {
                 ),
               ),
               subtitle: Text(
-                '${_date(valuation.valuationDate)}${valuation.source == null ? '' : ' · ${valuation.source}'}',
+                [
+                  formatAppDate(
+                    valuation.valuationDate,
+                    languageCode: language,
+                    calendarSystem: calendarSystem,
+                  ),
+                  if (valuation.source?.isNotEmpty == true) valuation.source!,
+                  if (valuation.notes?.isNotEmpty == true) valuation.notes!,
+                ].join(' · '),
               ),
               trailing: valuation.id == latest?.id
                   ? const Icon(EneftyIcons.tick_circle_outline)
@@ -223,7 +247,4 @@ class AssetDetailScreen extends ConsumerWidget {
       ],
     );
   }
-
-  String _date(DateTime date) =>
-      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 }

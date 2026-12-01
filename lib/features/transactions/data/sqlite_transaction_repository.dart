@@ -183,6 +183,137 @@ class SqliteTransactionRepository implements TransactionRepository {
   }
 
   @override
+  Future<List<RecentTransaction>> searchTransactions(
+    TransactionHistoryFilter filter,
+  ) async {
+    if (filter.limit < 1 ||
+        filter.limit > 500 ||
+        filter.offset < 0 ||
+        (filter.minimumAmountMinor != null && filter.minimumAmountMinor! < 1) ||
+        (filter.maximumAmountMinor != null && filter.maximumAmountMinor! < 1) ||
+        (filter.minimumAmountMinor != null &&
+            filter.maximumAmountMinor != null &&
+            filter.minimumAmountMinor! > filter.maximumAmountMinor!) ||
+        ((filter.minimumAmountMinor != null ||
+                filter.maximumAmountMinor != null) &&
+            (filter.currencyCode == null || filter.currencyCode!.isEmpty)) ||
+        (filter.fromDate != null &&
+            filter.toDate != null &&
+            _dateOnly(filter.fromDate!).compareTo(_dateOnly(filter.toDate!)) >
+                0)) {
+      throw ArgumentError.value(
+        filter,
+        'filter',
+        'Invalid transaction filter.',
+      );
+    }
+
+    final conditions = <String>[
+      "transactions.${TransactionTable.status} = 'posted'",
+      "transactions.${TransactionTable.transactionType} IN ('income', 'expense')",
+    ];
+    final args = <Object?>[];
+
+    if (filter.kind != null) {
+      conditions.add('transactions.${TransactionTable.transactionType} = ?');
+      args.add(filter.kind!.storageValue);
+    }
+    if (filter.accountId != null) {
+      conditions.add('transactions.${TransactionTable.accountId} = ?');
+      args.add(filter.accountId);
+    }
+    if (filter.currencyCode != null) {
+      conditions.add('transactions.${TransactionTable.currencyCode} = ?');
+      args.add(filter.currencyCode);
+    }
+    if (filter.categoryId != null) {
+      conditions.add('''
+        (transactions.${TransactionTable.categoryId} = ?
+          OR EXISTS (
+            SELECT 1 FROM ${TransactionSplitTable.tableName} AS category_splits
+            WHERE category_splits.${TransactionSplitTable.transactionId} = transactions.${TransactionTable.id}
+              AND category_splits.${TransactionSplitTable.categoryId} = ?
+          ))
+      ''');
+      args
+        ..add(filter.categoryId)
+        ..add(filter.categoryId);
+    }
+    if (filter.fromDate != null) {
+      conditions.add('transactions.${TransactionTable.localDate} >= ?');
+      args.add(_dateOnly(filter.fromDate!));
+    }
+    if (filter.toDate != null) {
+      conditions.add('transactions.${TransactionTable.localDate} <= ?');
+      args.add(_dateOnly(filter.toDate!));
+    }
+    if (filter.minimumAmountMinor != null) {
+      conditions.add('transactions.${TransactionTable.amountMinor} >= ?');
+      args.add(filter.minimumAmountMinor);
+    }
+    if (filter.maximumAmountMinor != null) {
+      conditions.add('transactions.${TransactionTable.amountMinor} <= ?');
+      args.add(filter.maximumAmountMinor);
+    }
+    final query = filter.query?.trim();
+    if (query != null && query.isNotEmpty) {
+      final pattern = '%${_escapeLike(query)}%';
+      conditions.add('''
+        (
+          transactions.${TransactionTable.payee} LIKE ? ESCAPE '\\'
+          OR transactions.${TransactionTable.note} LIKE ? ESCAPE '\\'
+          OR categories.${CategoryTable.nameEn} LIKE ? ESCAPE '\\'
+          OR categories.${CategoryTable.nameFa} LIKE ? ESCAPE '\\'
+          OR EXISTS (
+            SELECT 1
+            FROM ${TransactionSplitTable.tableName} AS searched_splits
+            JOIN ${CategoryTable.tableName} AS searched_categories
+              ON searched_categories.${CategoryTable.id} = searched_splits.${TransactionSplitTable.categoryId}
+            WHERE searched_splits.${TransactionSplitTable.transactionId} = transactions.${TransactionTable.id}
+              AND (
+                searched_categories.${CategoryTable.nameEn} LIKE ? ESCAPE '\\'
+                OR searched_categories.${CategoryTable.nameFa} LIKE ? ESCAPE '\\'
+              )
+          )
+        )
+      ''');
+      args.addAll([pattern, pattern, pattern, pattern, pattern, pattern]);
+    }
+
+    args
+      ..add(filter.limit)
+      ..add(filter.offset);
+    final database = await _databaseHelper.db;
+    final rows = await database.rawQuery('''
+      SELECT
+        transactions.${TransactionTable.id},
+        transactions.${TransactionTable.transactionType},
+        transactions.${TransactionTable.amountMinor},
+        transactions.${TransactionTable.currencyCode},
+        transactions.${TransactionTable.occurredAtUtc},
+        accounts.${AccountTable.name} AS account_name,
+        categories.${CategoryTable.nameFa} AS category_name_fa,
+        categories.${CategoryTable.nameEn} AS category_name_en,
+        CASE WHEN COUNT(splits.${TransactionSplitTable.id}) > 1
+          THEN 1 ELSE 0 END AS is_split
+      FROM ${TransactionTable.tableName} AS transactions
+      JOIN ${AccountTable.tableName} AS accounts
+        ON accounts.${AccountTable.id} = transactions.${TransactionTable.accountId}
+      LEFT JOIN ${CategoryTable.tableName} AS categories
+        ON categories.${CategoryTable.id} = transactions.${TransactionTable.categoryId}
+      LEFT JOIN ${TransactionSplitTable.tableName} AS splits
+        ON splits.${TransactionSplitTable.transactionId} = transactions.${TransactionTable.id}
+      WHERE ${conditions.join(' AND ')}
+      GROUP BY transactions.${TransactionTable.id}
+      ORDER BY transactions.${TransactionTable.localDate} DESC,
+        transactions.${TransactionTable.occurredAtUtc} DESC,
+        transactions.${TransactionTable.id} DESC
+      LIMIT ? OFFSET ?
+      ''', args);
+    return rows.map(_recentTransactionFromRow).toList(growable: false);
+  }
+
+  @override
   Future<List<MonthlyTransactionTotals>> getMonthlyCashFlow({
     required DateTime now,
   }) async {
@@ -253,26 +384,30 @@ class SqliteTransactionRepository implements TransactionRepository {
       [limit],
     );
 
-    return rows
-        .map(
-          (row) => RecentTransaction(
-            id: row[TransactionTable.id]! as String,
-            kind: row[TransactionTable.transactionType] == 'income'
-                ? TransactionKind.income
-                : TransactionKind.expense,
-            amountMinor: row[TransactionTable.amountMinor]! as int,
-            currencyCode: row[TransactionTable.currencyCode]! as String,
-            accountName: row['account_name']! as String,
-            categoryNameFa: row['category_name_fa'] as String? ?? '',
-            categoryNameEn: row['category_name_en'] as String? ?? '',
-            occurredAt: DateTime.parse(
-              row[TransactionTable.occurredAtUtc]! as String,
-            ),
-            isSplit: row['is_split'] == 1,
-          ),
-        )
-        .toList(growable: false);
+    return rows.map(_recentTransactionFromRow).toList(growable: false);
   }
+
+  RecentTransaction _recentTransactionFromRow(Map<String, Object?> row) =>
+      RecentTransaction(
+        id: row[TransactionTable.id]! as String,
+        kind: row[TransactionTable.transactionType] == 'income'
+            ? TransactionKind.income
+            : TransactionKind.expense,
+        amountMinor: row[TransactionTable.amountMinor]! as int,
+        currencyCode: row[TransactionTable.currencyCode]! as String,
+        accountName: row['account_name']! as String,
+        categoryNameFa: row['category_name_fa'] as String? ?? '',
+        categoryNameEn: row['category_name_en'] as String? ?? '',
+        occurredAt: DateTime.parse(
+          row[TransactionTable.occurredAtUtc]! as String,
+        ),
+        isSplit: row['is_split'] == 1,
+      );
+
+  String _escapeLike(String value) => value
+      .replaceAll(r'\', r'\\')
+      .replaceAll('%', r'\%')
+      .replaceAll('_', r'\_');
 
   String _dateOnly(DateTime date) {
     final year = date.year.toString().padLeft(4, '0');

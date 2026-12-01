@@ -42,6 +42,12 @@ valuation in this MVP.
 All rounding must specify: - Precision - Rounding mode - Stage at which
 rounding occurs
 
+Dates are stored and queried using Gregorian `DateTime` values and
+canonical Gregorian database dates. The selected display calendar never
+changes persisted financial dates or reporting boundaries. The default
+display and date picker use the Shamsi calendar; users may choose
+Gregorian display in Settings.
+
 ## 3. Currency model
 
 ### `currencies`

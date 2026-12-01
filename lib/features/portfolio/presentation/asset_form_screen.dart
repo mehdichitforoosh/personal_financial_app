@@ -16,6 +16,7 @@ class AssetFormScreen extends ConsumerStatefulWidget {
 }
 
 class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
+  final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _unit = TextEditingController();
   AssetClass _assetClass = AssetClass.other;
@@ -32,10 +33,7 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
 
   Future<void> _save() async {
     final strings = AppStrings.of(context);
-    if (_name.text.trim().isEmpty ||
-        (widget.assetId == null && _unit.text.trim().isEmpty)) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
       final repository = ref.read(portfolioRepositoryProvider);
@@ -108,74 +106,83 @@ class _AssetFormScreenState extends ConsumerState<AssetFormScreen> {
         title: Text(editing ? strings.editAsset : strings.addAsset),
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _name,
-              decoration: InputDecoration(labelText: strings.assetName),
-              textInputAction: TextInputAction.next,
-            ),
-            if (!editing) ...[
-              const SizedBox(height: 16),
-              DropdownButtonFormField<AssetClass>(
-                initialValue: _assetClass,
-                decoration: InputDecoration(labelText: strings.assetClass),
-                items: AssetClass.values
-                    .map(
-                      (value) => DropdownMenuItem(
-                        value: value,
-                        child: Text(strings.assetClassName(value)),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) setState(() => _assetClass = value);
-                },
-              ),
-              const SizedBox(height: 16),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
               TextFormField(
-                controller: _unit,
-                decoration: InputDecoration(labelText: strings.quantityUnit),
+                controller: _name,
+                decoration: InputDecoration(labelText: strings.assetName),
                 textInputAction: TextInputAction.next,
+                validator: (value) => value?.trim().isEmpty != false
+                    ? strings.validRequired
+                    : null,
               ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: _currency,
-                decoration: InputDecoration(
-                  labelText: strings.valuationCurrency,
+              if (!editing) ...[
+                const SizedBox(height: 16),
+                DropdownButtonFormField<AssetClass>(
+                  initialValue: _assetClass,
+                  decoration: InputDecoration(labelText: strings.assetClass),
+                  items: AssetClass.values
+                      .map(
+                        (value) => DropdownMenuItem(
+                          value: value,
+                          child: Text(strings.assetClassName(value)),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) setState(() => _assetClass = value);
+                  },
                 ),
-                items: const ['IRR', 'TOMAN', 'USD', 'EUR']
-                    .map(
-                      (value) =>
-                          DropdownMenuItem(value: value, child: Text(value)),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) setState(() => _currency = value);
-                },
-              ),
-              const SizedBox(height: 8),
-              Text(strings.noProfitLossDisclosure),
-            ] else ...[
-              const SizedBox(height: 8),
-              Text(
-                strings.isPersian
-                    ? 'دسته، واحد و ارز پس از ثبت برای حفظ معنای سوابق تغییر نمی‌کنند.'
-                    : 'Class, unit, and currency are fixed after creation to preserve the meaning of history.',
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _unit,
+                  decoration: InputDecoration(labelText: strings.quantityUnit),
+                  textInputAction: TextInputAction.next,
+                  validator: (value) => value?.trim().isEmpty != false
+                      ? strings.validRequired
+                      : null,
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: _currency,
+                  decoration: InputDecoration(
+                    labelText: strings.valuationCurrency,
+                  ),
+                  items: const ['IRR', 'TOMAN', 'USD', 'EUR']
+                      .map(
+                        (value) =>
+                            DropdownMenuItem(value: value, child: Text(value)),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) setState(() => _currency = value);
+                  },
+                ),
+                const SizedBox(height: 8),
+                Text(strings.noProfitLossDisclosure),
+              ] else ...[
+                const SizedBox(height: 8),
+                Text(
+                  strings.isPersian
+                      ? 'دسته، واحد و ارز پس از ثبت برای حفظ معنای سوابق تغییر نمی‌کنند.'
+                      : 'Class, unit, and currency are fixed after creation to preserve the meaning of history.',
+                ),
+              ],
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _saving ? null : _save,
+                child: _saving
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(strings.save),
               ),
             ],
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(strings.save),
-            ),
-          ],
+          ),
         ),
       ),
     );

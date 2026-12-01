@@ -2,14 +2,16 @@ import 'package:enefty_icons/enefty_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/dates/app_calendar.dart';
+import '../../../core/dates/calendar_system.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/currency_precision.dart';
 import '../../../core/utils/localized_integer.dart';
 import '../domain/budget_repository.dart';
 import '../domain/monthly_budget.dart';
 import '../providers/budget_providers.dart';
+import '../../settings/providers/settings_providers.dart';
 
 class BudgetFormScreen extends ConsumerStatefulWidget {
   const BudgetFormScreen({this.budgetId, super.key});
@@ -115,12 +117,19 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              DateFormat.yMMMM(
-                                Localizations.localeOf(context).languageCode ==
-                                        'fa'
-                                    ? 'fa_IR'
-                                    : 'en_US',
-                              ).format(_month),
+                              formatAppMonth(
+                                _month,
+                                languageCode: Localizations.localeOf(
+                                  context,
+                                ).languageCode,
+                                calendarSystem:
+                                    ref
+                                        .watch(appPreferencesProvider)
+                                        .asData
+                                        ?.value
+                                        .calendarSystem ??
+                                    CalendarSystem.shamsi,
+                              ),
                             ),
                           ),
                           const Icon(EneftyIcons.calendar_2_outline),
@@ -305,11 +314,14 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
   }
 
   Future<void> _selectMonth() async {
-    final selected = await showDatePicker(
+    final selected = await showAppDatePicker(
       context: context,
+      calendarSystem:
+          ref.read(appPreferencesProvider).asData?.value.calendarSystem ??
+          CalendarSystem.shamsi,
       initialDate: _month,
-      firstDate: DateTime(1),
-      lastDate: DateTime(9999, 12, 31),
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200, 12, 31),
     );
     if (selected != null) {
       setState(() => _month = DateTime(selected.year, selected.month));

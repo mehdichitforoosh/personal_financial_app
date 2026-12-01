@@ -11,6 +11,7 @@ import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/budgets/presentation/budget_form_screen.dart';
 import '../../features/budgets/presentation/budgets_screen.dart';
 import '../../features/more/presentation/more_screen.dart';
+import '../../features/more/presentation/backup_screen.dart';
 import '../../features/portfolio/presentation/asset_detail_screen.dart';
 import '../../features/portfolio/presentation/asset_form_screen.dart';
 import '../../features/portfolio/presentation/holding_form_screen.dart';
@@ -89,6 +90,7 @@ GoRouter createAppRouter() => GoRouter(
       path: '/settings',
       builder: (context, state) => const SettingsScreen(),
     ),
+    GoRoute(path: '/backup', builder: (context, state) => const BackupScreen()),
     GoRoute(
       path: '/portfolio',
       builder: (context, state) => const PortfolioScreen(),

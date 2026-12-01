@@ -120,6 +120,12 @@ domain layer.
 -   Explain that losing the passphrase may make backup recovery
     impossible.
 -   Do not put secrets in plain preferences or SQLite.
+-   The current `.pfa` backup encrypts the exported database snapshot;
+    this does not encrypt the live SQLite database.
+-   The current backup version omits receipt images and other
+    attachments, and only restores archives matching the current schema
+    version. Do not describe attachment backup, cloud backup, or
+    cross-version migration as supported.
 
 ## 7. Privacy disclosures
 

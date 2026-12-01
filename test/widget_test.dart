@@ -9,6 +9,7 @@ import 'package:personal_financial_app/features/categories/providers/category_pr
 import 'package:personal_financial_app/features/accounts/presentation/accounts_screen.dart';
 import 'package:personal_financial_app/features/accounts/presentation/account_detail_screen.dart';
 import 'package:personal_financial_app/features/activity/providers/activity_providers.dart';
+import 'package:personal_financial_app/features/activity/presentation/activity_screen.dart';
 import 'package:personal_financial_app/features/budgets/providers/budget_providers.dart';
 import 'package:personal_financial_app/features/dashboard/providers/dashboard_providers.dart';
 import 'package:personal_financial_app/features/accounts/domain/account.dart';
@@ -26,6 +27,54 @@ import 'package:personal_financial_app/features/transactions/providers/transacti
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void main() {
+  testWidgets('activity search applies text filter and renders matches', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repository = _TransactionCategoriesRepository();
+    final router = GoRouter(
+      initialLocation: '/activity',
+      routes: [
+        GoRoute(
+          path: '/activity',
+          builder: (context, state) => const ActivityScreen(),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          transactionRepositoryProvider.overrideWithValue(repository),
+          accountsProvider.overrideWith((ref) async => <Account>[]),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('fa', 'IR'),
+          supportedLocales: const [Locale('en'), Locale('fa', 'IR')],
+          localizationsDelegates: const [
+            CustomPersianMaterialLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('جست‌وجو و فیلتر'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Taxi');
+    await tester.ensureVisible(find.text('اعمال فیلتر'));
+    await tester.tap(find.text('اعمال فیلتر'));
+    await tester.pumpAndSettle();
+
+    expect(repository.lastQuery, 'Taxi');
+    expect(find.text('حمل‌ونقل'), findsOneWidget);
+  });
+
   testWidgets('dashboard shows the empty account state', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -145,6 +194,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('Settings'), findsOneWidget);
+    await tester.ensureVisible(find.text('Gregorian'));
+    await tester.tap(find.text('Gregorian'));
+    await tester.pumpAndSettle();
+    final gregorianChoice = tester.widget<ChoiceChip>(
+      find.ancestor(
+        of: find.text('Gregorian'),
+        matching: find.byType(ChoiceChip),
+      ),
+    );
+    expect(gregorianChoice.selected, isTrue);
     await tester.tap(find.text('Dark'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -170,6 +229,9 @@ void main() {
             (ref) async => <RecentTransaction>[],
           ),
           categoriesProvider.overrideWith((ref) async => []),
+          transactionRepositoryProvider.overrideWithValue(
+            _TransactionCategoriesRepository(),
+          ),
           settingsRepositoryProvider.overrideWithValue(
             _FakeSettingsRepository(),
           ),
@@ -504,6 +566,7 @@ class _FakeSettingsRepository implements SettingsRepository {
 }
 
 class _TransactionCategoriesRepository implements TransactionRepository {
+  String? lastQuery;
   @override
   Future<void> create(FinancialTransaction transaction) async {
     throw StateError('The invalid form must not submit.');
@@ -529,6 +592,27 @@ class _TransactionCategoriesRepository implements TransactionRepository {
 
   @override
   Future<List<RecentTransaction>> getHistory({int limit = 100}) async => [];
+
+  @override
+  Future<List<RecentTransaction>> searchTransactions(
+    TransactionHistoryFilter filter,
+  ) async {
+    lastQuery = filter.query?.trim();
+    return lastQuery == 'Taxi'
+        ? [
+            RecentTransaction(
+              id: 'taxi-result',
+              kind: TransactionKind.expense,
+              amountMinor: 120,
+              currencyCode: 'IRR',
+              accountName: 'Cash',
+              categoryNameFa: 'حمل‌ونقل',
+              categoryNameEn: 'Taxi result',
+              occurredAt: DateTime(2026, 12, 1),
+            ),
+          ]
+        : [];
+  }
 
   @override
   Future<List<MonthlyTransactionTotals>> getMonthlyCashFlow({

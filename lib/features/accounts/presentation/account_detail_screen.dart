@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/money_formatter.dart';
-import '../../../core/extensions/jalali_extensions.dart';
+import '../../../core/dates/app_calendar.dart';
+import '../../../core/dates/calendar_system.dart';
 import '../../dashboard/presentation/widgets/dashboard_empty_state.dart';
 import '../../dashboard/presentation/widgets/dashboard_error_state.dart';
 import '../domain/account.dart';
 import '../domain/account_history_entry.dart';
 import '../providers/account_providers.dart';
+import '../../settings/providers/settings_providers.dart';
 import 'widgets/account_history_tile.dart';
 
 class AccountDetailScreen extends ConsumerStatefulWidget {
@@ -61,6 +63,9 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     final strings = AppStrings.of(context);
     final accountAsync = ref.watch(accountProvider(widget.accountId));
     final historyAsync = ref.watch(accountHistoryProvider(widget.accountId));
+    final calendarSystem =
+        ref.watch(appPreferencesProvider).asData?.value.calendarSystem ??
+        CalendarSystem.shamsi;
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.accountDetails),
@@ -92,7 +97,10 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                _AccountOverview(account: account),
+                _AccountOverview(
+                  account: account,
+                  calendarSystem: calendarSystem,
+                ),
                 const SizedBox(height: 20),
                 Text(
                   strings.accountHistory,
@@ -162,9 +170,10 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
 }
 
 class _AccountOverview extends StatelessWidget {
-  const _AccountOverview({required this.account});
+  const _AccountOverview({required this.account, required this.calendarSystem});
 
   final Account account;
+  final CalendarSystem calendarSystem;
 
   @override
   Widget build(BuildContext context) {
@@ -204,16 +213,11 @@ class _AccountOverview extends StatelessWidget {
               '${strings.openingBalanceLabel}: ${MoneyFormatter.format(amountMinor: account.openingBalanceMinor, currencyCode: account.currencyCode, languageCode: locale)}',
             ),
             Text(
-              '${strings.openingDate}: ${_date(account.openingBalanceDate, locale)}',
+              '${strings.openingDate}: ${formatAppDate(account.openingBalanceDate, languageCode: locale, calendarSystem: calendarSystem)}',
             ),
           ],
         ),
       ),
     );
-  }
-
-  String _date(DateTime date, String locale) {
-    if (locale == 'fa') return date.toShamsiDate();
-    return '${date.year}/${date.month.toString().padLeft(2, '0')}/${date.day.toString().padLeft(2, '0')}';
   }
 }

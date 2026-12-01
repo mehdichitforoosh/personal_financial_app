@@ -608,6 +608,139 @@ void main() {
       );
     },
   );
+
+  test(
+    'search applies text, category, amount, and date filters safely',
+    () async {
+      final create = CreateFinancialTransaction(transactionRepository);
+      await create(
+        kind: TransactionKind.expense,
+        accountId: accountId,
+        categoryId: 'expense_food',
+        amountMinor: 120,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 2, 10),
+        payee: 'Market 100%',
+        note: 'weekly shop',
+      );
+      await create(
+        kind: TransactionKind.expense,
+        accountId: accountId,
+        categoryId: 'expense_transport',
+        amountMinor: 250,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 3, 10),
+        payee: 'Taxi',
+      );
+      await CreateSplitExpense(create)(
+        accountId: accountId,
+        amountMinor: 500,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 4, 10),
+        splits: const [
+          TransactionSplit(categoryId: 'expense_food', amountMinor: 200),
+          TransactionSplit(categoryId: 'expense_transport', amountMinor: 300),
+        ],
+      );
+      await create(
+        kind: TransactionKind.income,
+        accountId: accountId,
+        categoryId: 'income_salary',
+        amountMinor: 250,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 4, 11),
+        payee: 'Employer',
+      );
+
+      final textResults = await transactionRepository.searchTransactions(
+        const TransactionHistoryFilter(query: '100%'),
+      );
+      expect(textResults, hasLength(1));
+      expect(textResults.single.amountMinor, 120);
+
+      final categoryResults = await transactionRepository.searchTransactions(
+        const TransactionHistoryFilter(
+          kind: TransactionKind.expense,
+          categoryId: 'expense_transport',
+        ),
+      );
+      expect(categoryResults, hasLength(2));
+      expect(
+        categoryResults.map((item) => item.amountMinor),
+        containsAll([250, 500]),
+      );
+
+      final boundedResults = await transactionRepository.searchTransactions(
+        TransactionHistoryFilter(
+          kind: TransactionKind.expense,
+          currencyCode: 'IRR',
+          fromDate: DateTime(2026, 12, 3),
+          toDate: DateTime(2026, 12, 4),
+          minimumAmountMinor: 250,
+          maximumAmountMinor: 500,
+        ),
+      );
+      expect(boundedResults, hasLength(2));
+      expect(
+        boundedResults.map((item) => item.amountMinor),
+        containsAll([250, 500]),
+      );
+    },
+  );
+
+  test('search validates bounds and paginates deterministically', () async {
+    final create = CreateFinancialTransaction(transactionRepository);
+    for (var index = 0; index < 3; index++) {
+      await create(
+        kind: TransactionKind.expense,
+        accountId: accountId,
+        categoryId: 'expense_food',
+        amountMinor: 10 + index,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 1, 10 + index),
+      );
+    }
+
+    final firstPage = await transactionRepository.searchTransactions(
+      const TransactionHistoryFilter(limit: 2),
+    );
+    final secondPage = await transactionRepository.searchTransactions(
+      const TransactionHistoryFilter(limit: 2, offset: 2),
+    );
+    expect(firstPage, hasLength(2));
+    expect(secondPage, hasLength(1));
+    expect(
+      firstPage
+          .map((item) => item.id)
+          .toSet()
+          .intersection(secondPage.map((item) => item.id).toSet()),
+      isEmpty,
+    );
+    await expectLater(
+      transactionRepository.searchTransactions(
+        const TransactionHistoryFilter(minimumAmountMinor: 0),
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      transactionRepository.searchTransactions(
+        TransactionHistoryFilter(
+          minimumAmountMinor: 20,
+          maximumAmountMinor: 10,
+        ),
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      transactionRepository.searchTransactions(
+        TransactionHistoryFilter(
+          fromDate: DateTime(2026, 12, 2),
+          toDate: DateTime(2026, 12, 1),
+        ),
+      ),
+      throwsArgumentError,
+    );
+  });
 }
 
 Future<void> _insertCashFlowRow({

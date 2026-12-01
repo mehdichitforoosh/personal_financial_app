@@ -2,14 +2,16 @@ import 'package:enefty_icons/enefty_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/dates/app_calendar.dart';
+import '../../../core/dates/calendar_system.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../dashboard/presentation/widgets/dashboard_empty_state.dart';
 import '../../dashboard/presentation/widgets/dashboard_error_state.dart';
 import '../domain/monthly_budget.dart';
 import '../providers/budget_providers.dart';
+import '../../settings/providers/settings_providers.dart';
 
 class BudgetsScreen extends ConsumerWidget {
   const BudgetsScreen({super.key});
@@ -18,6 +20,9 @@ class BudgetsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppStrings.of(context);
     final budgets = ref.watch(budgetsProvider);
+    final calendarSystem =
+        ref.watch(appPreferencesProvider).asData?.value.calendarSystem ??
+        CalendarSystem.shamsi;
     return Scaffold(
       appBar: AppBar(title: Text(strings.monthlyBudgets)),
       body: RefreshIndicator(
@@ -51,6 +56,7 @@ class BudgetsScreen extends ConsumerWidget {
                     for (final budget in items)
                       _BudgetCard(
                         budget: budget,
+                        calendarSystem: calendarSystem,
                         onEdit: budget.isArchived
                             ? null
                             : () => context.push('/budgets/${budget.id}/edit'),
@@ -116,11 +122,13 @@ class BudgetsScreen extends ConsumerWidget {
 class _BudgetCard extends StatelessWidget {
   const _BudgetCard({
     required this.budget,
+    required this.calendarSystem,
     required this.onEdit,
     required this.onArchive,
   });
 
   final MonthlyBudget budget;
+  final CalendarSystem calendarSystem;
   final VoidCallback? onEdit;
   final VoidCallback? onArchive;
 
@@ -129,9 +137,11 @@ class _BudgetCard extends StatelessWidget {
     final strings = AppStrings.of(context);
     final languageCode = Localizations.localeOf(context).languageCode;
     final colors = Theme.of(context).colorScheme;
-    final monthLabel = DateFormat.yMMMM(
-      languageCode == 'fa' ? 'fa_IR' : 'en_US',
-    ).format(budget.month);
+    final monthLabel = formatAppMonth(
+      budget.month,
+      languageCode: languageCode,
+      calendarSystem: calendarSystem,
+    );
     final totalCap = budget.totalLimitMinor;
     final ratio = totalCap == null || totalCap == 0
         ? 0.0

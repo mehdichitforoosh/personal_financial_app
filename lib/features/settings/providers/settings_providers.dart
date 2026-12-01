@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/database/database_helper.dart';
+import '../../../core/dates/calendar_system.dart';
 import '../data/sqlite_settings_repository.dart';
 import '../domain/app_preferences.dart';
 import '../domain/settings_repository.dart';
@@ -30,6 +31,10 @@ class AppPreferencesController extends AsyncNotifier<AppPreferences> {
 
   Future<void> setBaseCurrency(String currencyCode) {
     return _save((current) => current.copyWith(baseCurrencyCode: currencyCode));
+  }
+
+  Future<void> setCalendarSystem(CalendarSystem calendarSystem) {
+    return _save((current) => current.copyWith(calendarSystem: calendarSystem));
   }
 
   Future<void> _save(

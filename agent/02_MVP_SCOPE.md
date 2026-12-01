@@ -108,11 +108,10 @@ flows work.
 
 ### First launch
 
-1.  Select language.
-2.  Select calendar display preference.
-3.  Select base currency and preferred Rial/Toman display convention.
-4.  Create at least one account or use a sample/demo state.
-5.  Land on dashboard.
+The app currently starts with Persian, Shamsi, and IRR defaults and
+lands on the dashboard. Language, calendar, theme, and base currency can
+be changed later in Settings. A guided first-run setup and sample/demo
+mode are not implemented.
 
 ### Record an expense
 

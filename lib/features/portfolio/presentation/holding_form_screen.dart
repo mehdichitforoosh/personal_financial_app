@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/dates/app_calendar.dart';
+import '../../../core/dates/calendar_system.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/currency_precision.dart';
 import '../../../core/utils/localized_integer.dart';
 import '../../../core/utils/localized_quantity.dart';
+import '../../settings/providers/settings_providers.dart';
 import '../domain/portfolio_models.dart';
 import '../providers/portfolio_providers.dart';
 
@@ -197,8 +200,15 @@ class _HoldingFormScreenState extends ConsumerState<HoldingFormScreen> {
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () async {
-                final date = await showDatePicker(
+                final date = await showAppDatePicker(
                   context: context,
+                  calendarSystem:
+                      ref
+                          .read(appPreferencesProvider)
+                          .asData
+                          ?.value
+                          .calendarSystem ??
+                      CalendarSystem.shamsi,
                   initialDate: _acquiredAt ?? DateTime.now(),
                   firstDate: DateTime(1900),
                   lastDate: DateTime.now(),
@@ -209,7 +219,19 @@ class _HoldingFormScreenState extends ConsumerState<HoldingFormScreen> {
               label: Text(
                 _acquiredAt == null
                     ? strings.acquisitionDate
-                    : '${_acquiredAt!.year}-${_acquiredAt!.month.toString().padLeft(2, '0')}-${_acquiredAt!.day.toString().padLeft(2, '0')}',
+                    : formatAppDate(
+                        _acquiredAt!,
+                        languageCode: Localizations.localeOf(
+                          context,
+                        ).languageCode,
+                        calendarSystem:
+                            ref
+                                .watch(appPreferencesProvider)
+                                .asData
+                                ?.value
+                                .calendarSystem ??
+                            CalendarSystem.shamsi,
+                      ),
               ),
             ),
             const SizedBox(height: 16),

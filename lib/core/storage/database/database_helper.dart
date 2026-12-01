@@ -22,7 +22,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _databaseName = 'personal_finance.db';
-  static const int _databaseVersion = 7;
+  static const int schemaVersion = 7;
   static final MigrationRunner _migrationRunner = MigrationRunner({
     1: _createSchema,
     2: _createSettings,
@@ -97,11 +97,15 @@ class DatabaseHelper {
     }
   }
 
-  Future<Database> _openDatabase(String filePath) {
+  Future<Database> _openDatabase(
+    String filePath, {
+    bool singleInstance = true,
+  }) {
     return databaseFactory.openDatabase(
       filePath,
       options: OpenDatabaseOptions(
-        version: _databaseVersion,
+        version: schemaVersion,
+        singleInstance: singleInstance,
         onConfigure: (database) async {
           await database.execute('PRAGMA foreign_keys = ON');
         },
@@ -116,6 +120,11 @@ class DatabaseHelper {
         },
       ),
     );
+  }
+
+  Future<Database> openValidationDatabase() async {
+    _configureDatabaseFactory();
+    return _openDatabase(inMemoryDatabasePath, singleInstance: false);
   }
 
   static Future<void> _createSchema(Database database, int version) async {

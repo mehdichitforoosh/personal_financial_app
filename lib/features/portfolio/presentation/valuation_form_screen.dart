@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/dates/app_calendar.dart';
+import '../../../core/dates/calendar_system.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/currency_precision.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/utils/localized_integer.dart';
 import '../domain/portfolio_models.dart';
 import '../providers/portfolio_providers.dart';
+import '../../settings/providers/settings_providers.dart';
 
 class ValuationFormScreen extends ConsumerStatefulWidget {
   const ValuationFormScreen({required this.assetId, super.key});
@@ -124,8 +127,15 @@ class _ValuationFormScreenState extends ConsumerState<ValuationFormScreen> {
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () async {
-                final date = await showDatePicker(
+                final date = await showAppDatePicker(
                   context: context,
+                  calendarSystem:
+                      ref
+                          .read(appPreferencesProvider)
+                          .asData
+                          ?.value
+                          .calendarSystem ??
+                      CalendarSystem.shamsi,
                   initialDate: _date,
                   firstDate: DateTime(1900),
                   lastDate: DateTime(2100),
@@ -134,7 +144,7 @@ class _ValuationFormScreenState extends ConsumerState<ValuationFormScreen> {
               },
               icon: const Icon(Icons.calendar_today_outlined),
               label: Text(
-                '${_date.year}-${_date.month.toString().padLeft(2, '0')}-${_date.day.toString().padLeft(2, '0')} · ${strings.valuationDate}',
+                '${formatAppDate(_date, languageCode: Localizations.localeOf(context).languageCode, calendarSystem: ref.watch(appPreferencesProvider).asData?.value.calendarSystem ?? CalendarSystem.shamsi)} · ${strings.valuationDate}',
               ),
             ),
             const SizedBox(height: 16),
