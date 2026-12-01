@@ -513,4 +513,136 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test(
+    'monthly cash flow groups posted income and expenses by currency and local date',
+    () async {
+      await _insertCashFlowRow(
+        id: 'previous-year',
+        type: 'expense',
+        amount: 700,
+        currency: 'IRR',
+        localDate: '2023-12-31',
+      );
+      await _insertCashFlowRow(
+        id: 'month-start-income',
+        type: 'income',
+        amount: 100,
+        currency: 'IRR',
+        localDate: '2024-01-01',
+        timestamp: '2024-02-01T00:30:00.000Z',
+      );
+      await _insertCashFlowRow(
+        id: 'split-expense',
+        type: 'expense',
+        amount: 300,
+        currency: 'IRR',
+        localDate: '2024-01-15',
+        splits: const [
+          TransactionSplit(categoryId: 'expense_food', amountMinor: 125),
+          TransactionSplit(categoryId: 'expense_transport', amountMinor: 175),
+        ],
+      );
+      await _insertCashFlowRow(
+        id: 'future-current-month',
+        type: 'expense',
+        amount: 200,
+        currency: 'IRR',
+        localDate: '2024-01-16',
+      );
+      await _insertCashFlowRow(
+        id: 'usd-income',
+        type: 'income',
+        amount: 5000,
+        currency: 'USD',
+        localDate: '2024-01-10',
+      );
+      await _insertCashFlowRow(
+        id: 'usd-expense',
+        type: 'expense',
+        amount: 1000,
+        currency: 'USD',
+        localDate: '2024-01-12',
+      );
+      await _insertCashFlowRow(
+        id: 'transfer',
+        type: 'transfer',
+        amount: 900,
+        currency: 'IRR',
+        localDate: '2024-01-14',
+      );
+      await _insertCashFlowRow(
+        id: 'draft-income',
+        type: 'income',
+        amount: 400,
+        currency: 'IRR',
+        localDate: '2024-01-14',
+        status: 'draft',
+      );
+      await _insertCashFlowRow(
+        id: 'voided-expense',
+        type: 'expense',
+        amount: 500,
+        currency: 'IRR',
+        localDate: '2024-01-14',
+        status: 'voided',
+      );
+      await _insertCashFlowRow(
+        id: 'next-month',
+        type: 'income',
+        amount: 8000,
+        currency: 'USD',
+        localDate: '2024-02-01',
+        timestamp: '2024-01-31T23:30:00.000Z',
+      );
+
+      final totals = await transactionRepository.getMonthlyCashFlow(
+        now: DateTime(2024, 1, 15, 23, 59),
+      );
+      expect(totals, hasLength(2));
+      expect(
+        totals.map(
+          (item) => (item.currencyCode, item.incomeMinor, item.expenseMinor),
+        ),
+        [('IRR', 100, 300), ('USD', 5000, 1000)],
+      );
+    },
+  );
+}
+
+Future<void> _insertCashFlowRow({
+  required String id,
+  required String type,
+  required int amount,
+  required String currency,
+  required String localDate,
+  String status = 'posted',
+  String? timestamp,
+  List<TransactionSplit> splits = const [],
+}) async {
+  final database = await DatabaseHelper.instance.db;
+  final occurredAt = timestamp ?? '${localDate}T12:00:00.000Z';
+  await database.insert(TransactionTable.tableName, {
+    TransactionTable.id: id,
+    TransactionTable.transactionType: type,
+    TransactionTable.status: status,
+    TransactionTable.occurredAtUtc: occurredAt,
+    TransactionTable.localDate: localDate,
+    TransactionTable.accountId: null,
+    TransactionTable.categoryId: null,
+    TransactionTable.amountMinor: amount,
+    TransactionTable.currencyCode: currency,
+    TransactionTable.source: 'manual',
+    TransactionTable.createdAt: occurredAt,
+    TransactionTable.updatedAt: occurredAt,
+  });
+  for (var index = 0; index < splits.length; index++) {
+    final split = splits[index];
+    await database.insert(TransactionSplitTable.tableName, {
+      TransactionSplitTable.id: '$id-split-$index',
+      TransactionSplitTable.transactionId: id,
+      TransactionSplitTable.categoryId: split.categoryId,
+      TransactionSplitTable.amountMinor: split.amountMinor,
+    });
+  }
 }

@@ -59,3 +59,15 @@ class RecentTransaction {
   String categoryNameFor(String languageCode) =>
       languageCode == 'fa' ? categoryNameFa : categoryNameEn;
 }
+
+class MonthlyTransactionTotals {
+  const MonthlyTransactionTotals({
+    required this.currencyCode,
+    required this.incomeMinor,
+    required this.expenseMinor,
+  });
+
+  final String currencyCode;
+  final int incomeMinor;
+  final int expenseMinor;
+}

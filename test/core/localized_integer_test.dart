@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_financial_app/core/money/money_formatter.dart';
 import 'package:personal_financial_app/core/utils/localized_integer.dart';
+import 'package:personal_financial_app/core/utils/localized_quantity.dart';
 
 void main() {
   test('parses Latin, Persian, and Arabic digits exactly', () {
@@ -89,4 +90,41 @@ void main() {
       '-92,233,720,368,547,758.08 USD',
     );
   });
+
+  test(
+    'parses exact localized scaled quantities and enforces int64 bounds',
+    () {
+      final persian = parseLocalizedQuantity('۱٬۲۳۴٫۵۶', scale: 2);
+      expect(persian?.value, 123456);
+      expect(persian?.scale, 2);
+      final arabic = parseLocalizedQuantity('١٢٫٣', scale: 1);
+      expect(arabic?.value, 123);
+      expect(arabic?.scale, 1);
+      expect(
+        parseLocalizedQuantity('9,223,372,036,854,775,807', scale: 0)?.value,
+        9223372036854775807,
+      );
+      for (final malformed in [
+        '',
+        '0',
+        '-1',
+        '+1',
+        '1.234',
+        '1..2',
+        '1,23',
+        'abc',
+        '9223372036854775808',
+      ]) {
+        expect(
+          parseLocalizedQuantity(malformed, scale: 2),
+          isNull,
+          reason: malformed,
+        );
+      }
+      expect(parseLocalizedQuantity('1.0', scale: 7), isNull);
+      expect(parseLocalizedQuantity('1.0', scale: 0), isNull);
+      expect(parseLocalizedQuantity('1.0000001', scale: 6), isNull);
+      expect(parseLocalizedQuantity('92233720368547758.08', scale: 2), isNull);
+    },
+  );
 }

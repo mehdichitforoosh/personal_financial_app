@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/currency_precision.dart';
 import '../../../core/utils/localized_integer.dart';
+import '../../budgets/providers/budget_providers.dart';
 import '../../accounts/providers/account_providers.dart';
 import '../../activity/providers/activity_providers.dart';
 import '../../dashboard/providers/dashboard_providers.dart';
@@ -119,7 +120,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       ref
         ..invalidate(accountsProvider)
         ..invalidate(recentTransactionsProvider)
-        ..invalidate(transactionHistoryProvider);
+        ..invalidate(transactionHistoryProvider)
+        ..invalidate(monthlyCashFlowProvider);
+      if (widget.kind == TransactionKind.expense) {
+        ref
+          ..invalidate(budgetsProvider)
+          ..invalidate(currentMonthBudgetsProvider);
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,

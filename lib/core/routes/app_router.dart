@@ -3,9 +3,20 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/accounts/presentation/accounts_screen.dart';
 import '../../features/accounts/presentation/account_form_screen.dart';
+import '../../features/accounts/presentation/account_detail_screen.dart';
 import '../../features/activity/presentation/activity_screen.dart';
+import '../../features/categories/presentation/category_form_screen.dart';
+import '../../features/categories/presentation/categories_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/budgets/presentation/budget_form_screen.dart';
+import '../../features/budgets/presentation/budgets_screen.dart';
 import '../../features/more/presentation/more_screen.dart';
+import '../../features/portfolio/presentation/asset_detail_screen.dart';
+import '../../features/portfolio/presentation/asset_form_screen.dart';
+import '../../features/portfolio/presentation/holding_form_screen.dart';
+import '../../features/portfolio/presentation/net_worth_screen.dart';
+import '../../features/portfolio/presentation/portfolio_screen.dart';
+import '../../features/portfolio/presentation/valuation_form_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/transactions/domain/transaction_kind.dart';
 import '../../features/transactions/presentation/transaction_form_screen.dart';
@@ -63,8 +74,87 @@ GoRouter createAppRouter() => GoRouter(
       builder: (context, state) => const AccountFormScreen(),
     ),
     GoRoute(
+      path: '/accounts/:accountId',
+      builder: (context, state) =>
+          AccountDetailScreen(accountId: state.pathParameters['accountId']!),
+      routes: [
+        GoRoute(
+          path: 'edit',
+          builder: (context, state) =>
+              AccountFormScreen(accountId: state.pathParameters['accountId']!),
+        ),
+      ],
+    ),
+    GoRoute(
       path: '/settings',
       builder: (context, state) => const SettingsScreen(),
+    ),
+    GoRoute(
+      path: '/portfolio',
+      builder: (context, state) => const PortfolioScreen(),
+    ),
+    GoRoute(
+      path: '/portfolio/new',
+      builder: (context, state) => const AssetFormScreen(),
+    ),
+    GoRoute(
+      path: '/portfolio/:assetId',
+      builder: (context, state) =>
+          AssetDetailScreen(assetId: state.pathParameters['assetId']!),
+    ),
+    GoRoute(
+      path: '/portfolio/:assetId/edit',
+      builder: (context, state) =>
+          AssetFormScreen(assetId: state.pathParameters['assetId']!),
+    ),
+    GoRoute(
+      path: '/portfolio/:assetId/holdings/new',
+      builder: (context, state) =>
+          HoldingFormScreen(assetId: state.pathParameters['assetId']!),
+    ),
+    GoRoute(
+      path: '/portfolio/:assetId/holdings/:holdingId/edit',
+      builder: (context, state) => HoldingFormScreen(
+        assetId: state.pathParameters['assetId']!,
+        holdingId: state.pathParameters['holdingId']!,
+      ),
+    ),
+    GoRoute(
+      path: '/portfolio/:assetId/valuations/new',
+      builder: (context, state) =>
+          ValuationFormScreen(assetId: state.pathParameters['assetId']!),
+    ),
+    GoRoute(
+      path: '/net-worth',
+      builder: (context, state) => const NetWorthScreen(),
+    ),
+    GoRoute(
+      path: '/budgets',
+      builder: (context, state) => const BudgetsScreen(),
+      routes: [
+        GoRoute(
+          path: 'new',
+          builder: (context, state) => const BudgetFormScreen(),
+        ),
+        GoRoute(
+          path: ':budgetId/edit',
+          builder: (context, state) =>
+              BudgetFormScreen(budgetId: state.pathParameters['budgetId']!),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/categories',
+      builder: (context, state) => const CategoriesScreen(),
+    ),
+    GoRoute(
+      path: '/categories/new',
+      builder: (context, state) => const CategoryFormScreen(),
+    ),
+    GoRoute(
+      path: '/categories/:categoryId/edit',
+      builder: (context, state) =>
+          CategoryFormScreen(categoryId: state.pathParameters['categoryId']!),
     ),
     GoRoute(
       path: '/transactions/new',

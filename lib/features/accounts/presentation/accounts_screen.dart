@@ -5,6 +5,7 @@ import 'package:enefty_icons/enefty_icons.dart';
 
 import '../../../core/localizations/app_strings.dart';
 import '../providers/account_providers.dart';
+import '../domain/account.dart';
 import '../../dashboard/presentation/widgets/dashboard_empty_state.dart';
 import '../../dashboard/presentation/widgets/dashboard_error_state.dart';
 import 'widgets/accounts_list.dart';
@@ -42,16 +43,65 @@ class AccountsScreen extends ConsumerWidget {
                   description: strings.createFirstAccount,
                 )
               else
-                AccountsList(accounts: items),
+                AccountsList(
+                  accounts: items,
+                  onEdit: (account) =>
+                      context.push('/accounts/${account.id}/edit'),
+                  onArchive: (account) =>
+                      _confirmArchive(context, ref, account),
+                ),
             ],
           ),
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'accounts_add',
         onPressed: () => context.push('/accounts/new'),
         icon: const Icon(EneftyIcons.add_outline),
         label: Text(strings.addAccount),
       ),
     );
+  }
+
+  Future<void> _confirmArchive(
+    BuildContext context,
+    WidgetRef ref,
+    Account account,
+  ) async {
+    final strings = AppStrings.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.archiveAccount),
+        content: Text(strings.archiveAccountConfirmation(account.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(strings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(strings.archiveAccount),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(archiveAccountProvider)(account.id);
+      ref.invalidate(accountsProvider);
+      ref.invalidate(accountProvider(account.id));
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(strings.accountArchived)));
+      }
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${strings.couldNotSave} $error')),
+        );
+      }
+    }
   }
 }

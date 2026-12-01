@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../features/accounts/domain/account.dart';
+import '../../features/portfolio/domain/portfolio_models.dart';
 
 class AppStrings {
   const AppStrings._(this.isPersian);
@@ -19,6 +20,43 @@ class AppStrings {
   String get settings => isPersian ? 'تنظیمات' : 'Settings';
   String get accounts => isPersian ? 'حساب‌ها' : 'Accounts';
   String get addAccount => isPersian ? 'افزودن حساب' : 'Add account';
+  String get accountDetails => isPersian ? 'جزئیات حساب' : 'Account details';
+  String get accountHistory => isPersian ? 'تاریخچه حساب' : 'Account history';
+  String get accountHistoryEmpty => isPersian
+      ? 'برای این حساب رویدادی ثبت نشده است.'
+      : 'No events for this account yet.';
+  String get accountNotFound =>
+      isPersian ? 'حساب پیدا نشد.' : 'Account not found.';
+  String get editAccount => isPersian ? 'ویرایش حساب' : 'Edit account';
+  String get accountMetadataEditPolicy => isPersian
+      ? 'ویرایش فقط نام و نوع حساب را تغییر می‌دهد. واحد پول و موجودی اولیه و تاریخ آن برای حفظ معنای سوابق مالی ثابت می‌مانند.'
+      : 'Editing changes only the account name and type. Currency, opening balance, and opening date stay unchanged to preserve financial history.';
+  String get accountActions => isPersian ? 'اقدامات حساب' : 'Account actions';
+  String get archiveAccount => isPersian ? 'بایگانی حساب' : 'Archive account';
+  String archiveAccountConfirmation(String name) => isPersian
+      ? 'حساب «$name» از فهرست فعال حذف می‌شود، اما تاریخچه مالی آن حفظ خواهد شد. ادامه می‌دهید؟'
+      : '“$name” will leave active lists, but its financial history will be kept. Continue?';
+  String get accountArchived => isPersian
+      ? 'حساب بایگانی شد؛ تاریخچه آن حفظ شده است.'
+      : 'Account archived; its history was retained.';
+  String get accountUpdated =>
+      isPersian ? 'اطلاعات حساب به‌روز شد.' : 'Account updated.';
+  String get archivedAccount => isPersian ? 'بایگانی‌شده' : 'Archived';
+  String get archivedAccountCannotEdit => isPersian
+      ? 'حساب بایگانی‌شده قابل ویرایش نیست.'
+      : 'Archived accounts cannot be edited.';
+  String get openingBalanceLabel =>
+      isPersian ? 'موجودی اولیه' : 'Opening balance';
+  String get openingDate => isPersian ? 'تاریخ موجودی اولیه' : 'Opening date';
+  String transferSent(String account) =>
+      isPersian ? 'انتقال ارسال‌شده به $account' : 'Transfer sent to $account';
+  String transferReceived(String account) => isPersian
+      ? 'انتقال دریافت‌شده از $account'
+      : 'Transfer received from $account';
+  String get loadMore => isPersian ? 'بارگذاری بیشتر' : 'Load more';
+  String get historyLoadError => isPersian
+      ? 'بارگذاری بیشتر انجام نشد؛ دوباره تلاش کنید.'
+      : 'Could not load more history. Retry.';
   String get addTransaction => isPersian ? 'ثبت تراکنش' : 'Add transaction';
   String get income => isPersian ? 'درآمد' : 'Income';
   String get expense => isPersian ? 'هزینه' : 'Expense';
@@ -44,6 +82,32 @@ class AppStrings {
       : 'Source and destination accounts must use the same currency.';
   String get recentTransactions =>
       isPersian ? 'تراکنش‌های اخیر' : 'Recent transactions';
+  String get monthlyCashFlow => isPersian
+      ? 'درآمد و هزینه این ماه تا امروز'
+      : 'Income and expenses month to date';
+  String get monthToDate =>
+      isPersian ? 'از ابتدای ماه تا امروز' : 'Month to date';
+  String get noMonthlyTransactions => isPersian
+      ? 'هنوز درآمد یا هزینه‌ای در این ماه ثبت نشده است.'
+      : 'No posted income or expenses this month yet.';
+  String get monthlyCurrencyDisclosure => isPersian
+      ? 'مبالغ هر واحد پول جداگانه نمایش داده می‌شوند؛ هیچ تبدیل ارزی انجام نمی‌شود.'
+      : 'Totals are shown separately for each currency; no currency conversion is performed.';
+  String get monthlyBudgetProgress =>
+      isPersian ? 'پیشرفت بودجه این ماه' : 'This month’s budget progress';
+  String get noCurrentBudget => isPersian
+      ? 'برای این ماه بودجه فعالی ندارید.'
+      : 'No active budget is configured for this month.';
+  String get manageBudgets => isPersian ? 'مدیریت بودجه‌ها' : 'Manage budgets';
+  String get couldNotLoadMonthlySummary => isPersian
+      ? 'بارگذاری خلاصه ماهانه انجام نشد.'
+      : 'Could not load the monthly summary.';
+  String get couldNotLoadBudgetProgress => isPersian
+      ? 'بارگذاری پیشرفت بودجه انجام نشد.'
+      : 'Could not load budget progress.';
+  String monthlyBudgetCurrencyDisclosure(String currencyCode) => isPersian
+      ? 'هزینه‌های این بودجه طبق خلاصه ماهانه بودجه و فقط با واحد پول $currencyCode محاسبه می‌شوند؛ ارزهای دیگر تبدیل نمی‌شوند.'
+      : 'Budget figures use the budget repository summary in $currencyCode only; other currencies are not converted.';
   String get noTransactions =>
       isPersian ? 'هنوز تراکنشی ثبت نشده است' : 'No transactions yet';
   String get addFirstTransaction => isPersian
@@ -87,7 +151,6 @@ class AppStrings {
   String get savings => isPersian ? 'پس‌انداز' : 'Savings';
   String get wallet => isPersian ? 'کیف پول' : 'Wallet';
   String get other => isPersian ? 'سایر' : 'Other';
-  String get save => isPersian ? 'ذخیره' : 'Save';
   String get cancel => isPersian ? 'انصراف' : 'Cancel';
   String get noAccounts => isPersian ? 'هنوز حسابی ندارید' : 'No accounts yet';
   String get createFirstAccount => isPersian
@@ -156,17 +219,190 @@ class AppStrings {
   String get categoriesDescription => isPersian
       ? 'مدیریت دسته‌های درآمد و هزینه'
       : 'Organize income and expense';
+  String get addCategory => isPersian ? 'افزودن دسته‌بندی' : 'Add category';
+  String get editCategory => isPersian ? 'ویرایش دسته‌بندی' : 'Edit category';
+  String get categoryNameFa => isPersian ? 'نام فارسی' : 'Persian name';
+  String get categoryNameEn => isPersian ? 'نام انگلیسی' : 'English name';
+  String get categoryNameRequired => isPersian
+      ? 'نام فارسی و انگلیسی را وارد کنید.'
+      : 'Enter both Persian and English names.';
+  String get categoryType => isPersian ? 'نوع دسته‌بندی' : 'Category type';
+  String get allCategories => isPersian ? 'همه' : 'All';
+  String get systemCategory => isPersian ? 'پیش‌فرض' : 'Built-in';
+  String get customCategory => isPersian ? 'شخصی' : 'Custom';
+  String get archiveCategory =>
+      isPersian ? 'بایگانی دسته‌بندی' : 'Archive category';
+  String get categoryActions =>
+      isPersian ? 'اقدامات دسته‌بندی' : 'Category actions';
+  String archiveCategoryConfirmation(String name) => isPersian
+      ? '«$name» بایگانی می‌شود. سوابق تراکنش‌ها حفظ خواهند شد. ادامه می‌دهید؟'
+      : '“$name” will be archived. Transaction history will be retained. Continue?';
+  String get categoryArchived => isPersian
+      ? 'دسته‌بندی بایگانی شد؛ سوابق حفظ شده‌اند.'
+      : 'Category archived; history was retained.';
+  String get categoryCreated =>
+      isPersian ? 'دسته‌بندی اضافه شد.' : 'Category added.';
+  String get categoryUpdated =>
+      isPersian ? 'دسته‌بندی به‌روز شد.' : 'Category updated.';
+  String get duplicateCategoryName => isPersian
+      ? 'این نام برای این نوع دسته‌بندی قبلاً استفاده شده است.'
+      : 'A category with this name already exists for this type.';
+  String get noCategoriesForType => isPersian
+      ? 'دسته‌بندی‌ای برای این نوع وجود ندارد.'
+      : 'No categories of this type.';
+  String get archivedCategory => isPersian ? 'بایگانی‌شده' : 'Archived';
+  String get categoryReadOnly => isPersian
+      ? 'دسته‌بندی‌های پیش‌فرض قابل ویرایش یا بایگانی نیستند.'
+      : 'Built-in categories cannot be edited or archived.';
+  String get couldNotLoadCategory =>
+      isPersian ? 'بارگذاری دسته‌بندی انجام نشد.' : 'Could not load category.';
+  String get couldNotSaveCategory =>
+      isPersian ? 'ذخیره دسته‌بندی انجام نشد.' : 'Could not save category.';
   String get budgets => isPersian ? 'بودجه‌ها' : 'Budgets';
   String get budgetsDescription =>
       isPersian ? 'برنامه‌ریزی هزینه‌های ماهانه' : 'Plan monthly spending';
+  String get monthlyBudgets =>
+      isPersian ? 'بودجه‌های ماهانه' : 'Monthly budgets';
+  String get addBudget => isPersian ? 'افزودن بودجه' : 'Add budget';
+  String get editBudget => isPersian ? 'ویرایش بودجه' : 'Edit budget';
+  String get budgetMonth => isPersian ? 'ماه میلادی' : 'Gregorian month';
+  String get totalLimit =>
+      isPersian ? 'سقف کل (اختیاری)' : 'Overall cap (optional)';
+  String get categoryLimits => isPersian ? 'سقف دسته‌بندی‌ها' : 'Category caps';
+  String get addCategoryLimit =>
+      isPersian ? 'افزودن سقف دسته‌بندی' : 'Add category cap';
+  String get removeCategoryLimit =>
+      isPersian ? 'حذف سقف دسته‌بندی' : 'Remove category cap';
+  String get noBudgets => isPersian ? 'هنوز بودجه‌ای ندارید' : 'No budgets yet';
+  String get createFirstBudget => isPersian
+      ? 'برای پیگیری هزینه‌ها یک بودجه ماهانه بسازید.'
+      : 'Create a monthly budget to track spending.';
+  String get budgetCreated => isPersian ? 'بودجه ذخیره شد.' : 'Budget saved.';
+  String get budgetUpdated =>
+      isPersian ? 'بودجه به‌روز شد.' : 'Budget updated.';
+  String get budgetArchived =>
+      isPersian ? 'بودجه بایگانی شد.' : 'Budget archived.';
+  String get archiveBudget => isPersian ? 'بایگانی بودجه' : 'Archive budget';
+  String get archiveBudgetConfirmation => isPersian
+      ? 'این بودجه از فهرست فعال خارج می‌شود؛ سوابق آن حفظ خواهد شد. ادامه می‌دهید؟'
+      : 'This budget will leave active lists, but its history will be retained. Continue?';
+  String get archivedBudget => isPersian ? 'بایگانی‌شده' : 'Archived';
+  String get endedBudget => isPersian ? 'ماه گذشته' : 'Ended';
+  String get spent => isPersian ? 'هزینه‌شده' : 'Spent';
+  String get remaining => isPersian ? 'باقی‌مانده' : 'Remaining';
+  String get uncapped => isPersian ? 'بدون سقف' : 'Uncapped';
+  String get noBudgetLimit =>
+      isPersian ? 'حداقل یک سقف تعیین کنید.' : 'Set at least one cap.';
+  String get budgetCurrencyDisclosure => isPersian
+      ? 'فقط هزینه‌های ثبت‌شده با همین واحد پول محاسبه می‌شوند؛ سایر ارزها تا پشتیبانی از نرخ تبدیل مستثنا هستند.'
+      : 'Only posted expenses in this exact currency are counted. Other currencies are excluded until exchange rates are supported.';
+  String get couldNotLoadBudgets =>
+      isPersian ? 'بارگذاری بودجه‌ها انجام نشد.' : 'Could not load budgets.';
+  String get couldNotLoadBudgetOptions => isPersian
+      ? 'بارگذاری ارزها یا دسته‌بندی‌ها انجام نشد.'
+      : 'Could not load currencies or categories.';
+  String get couldNotSaveBudget =>
+      isPersian ? 'ذخیره بودجه انجام نشد.' : 'Could not save budget.';
+  String get budgetActions => isPersian ? 'اقدامات بودجه' : 'Budget actions';
   String get portfolio => isPersian ? 'دارایی‌ها و سرمایه‌گذاری' : 'Portfolio';
   String get portfolioDescription => isPersian
       ? 'پیگیری دارایی‌ها و سرمایه‌ها'
       : 'Track assets and investments';
-  String get netWorth => isPersian ? 'ارزش خالص دارایی' : 'Net worth';
+  String get netWorth =>
+      isPersian ? 'برآورد دارایی‌های پیگیری‌شده' : 'Tracked assets estimate';
   String get netWorthDescription => isPersian
-      ? 'نمای کلی دارایی‌ها و بدهی‌ها'
-      : 'Assets and liabilities overview';
+      ? 'موجودی و ارزش دارایی‌های پیگیری‌شده؛ بدهی‌ها ثبت نمی‌شوند'
+      : 'Tracked asset values and balances; liabilities are not tracked';
+  String get addAsset => isPersian ? 'افزودن دارایی' : 'Add asset';
+  String get assetDetails => isPersian ? 'جزئیات دارایی' : 'Asset details';
+  String get editAsset => isPersian ? 'ویرایش مشخصات' : 'Edit details';
+  String get assetName => isPersian ? 'نام دارایی' : 'Asset name';
+  String get assetClass => isPersian ? 'دسته دارایی' : 'Asset class';
+  String get quantityUnit => isPersian ? 'واحد مقدار' : 'Quantity unit';
+  String get valuationCurrency =>
+      isPersian ? 'ارز ارزش‌گذاری' : 'Valuation currency';
+  String get createHolding =>
+      isPersian ? 'افزودن دارایی نگهداری‌شده' : 'Add holding';
+  String get editHolding => isPersian ? 'ویرایش مقدار' : 'Edit holding';
+  String get quantity => isPersian ? 'مقدار' : 'Quantity';
+  String get quantityScale =>
+      isPersian ? 'دقت مقدار (۰ تا ۶)' : 'Quantity precision (0–6)';
+  String get acquisitionCost =>
+      isPersian ? 'بهای تمام‌شده (اختیاری)' : 'Acquisition cost (optional)';
+  String get costCurrency => isPersian ? 'ارز بهای تمام‌شده' : 'Cost currency';
+  String get acquisitionDate =>
+      isPersian ? 'تاریخ خرید (اختیاری)' : 'Acquired date (optional)';
+  String get addValuation => isPersian ? 'ثبت ارزش‌گذاری' : 'Add valuation';
+  String get valuationHistory =>
+      isPersian ? 'تاریخچه ارزش‌گذاری' : 'Valuation history';
+  String get totalValue => isPersian ? 'ارزش کل' : 'Total value';
+  String get valuationDate => isPersian ? 'تاریخ ارزش‌گذاری' : 'Valuation date';
+  String get valuationSource =>
+      isPersian ? 'منبع (اختیاری)' : 'Source (optional)';
+  String get sourceNote => isPersian ? 'یادداشت (اختیاری)' : 'Note (optional)';
+  String get save => isPersian ? 'ذخیره' : 'Save';
+  String get validRequired =>
+      isPersian ? 'این مقدار الزامی است.' : 'This field is required.';
+  String get validQuantity => isPersian
+      ? 'مقدار معتبر و مثبت وارد کنید.'
+      : 'Enter a valid positive quantity.';
+  String get validPositiveValue => isPersian
+      ? 'مبلغ معتبر و مثبت وارد کنید.'
+      : 'Enter a valid positive amount.';
+  String get noAssets =>
+      isPersian ? 'هنوز دارایی ثبت نشده است.' : 'No assets yet.';
+  String get noHoldings => isPersian
+      ? 'برای این دارایی مقداری ثبت نشده است.'
+      : 'No holdings recorded for this asset.';
+  String get noValuations =>
+      isPersian ? 'هنوز ارزش‌گذاری ثبت نشده است.' : 'No valuations yet.';
+  String get portfolioEmptyHint => isPersian
+      ? 'دارایی دستی خود را برای شروع اضافه کنید.'
+      : 'Add a manually tracked asset to get started.';
+  String get archiveAsset => isPersian ? 'بایگانی دارایی' : 'Archive asset';
+  String archiveAssetConfirmation(String name) => isPersian
+      ? '«$name» از فهرست فعال خارج می‌شود؛ مقدارها و تاریخچه حفظ می‌شوند. ادامه می‌دهید؟'
+      : '“$name” will leave active lists; holdings and history will be retained. Continue?';
+  String get assetArchived => isPersian
+      ? 'دارایی بایگانی شد؛ سوابق حفظ شدند.'
+      : 'Asset archived; records were retained.';
+  String get assetSaved => isPersian ? 'دارایی ذخیره شد.' : 'Asset saved.';
+  String get holdingSaved => isPersian ? 'مقدار ذخیره شد.' : 'Holding saved.';
+  String get valuationSaved =>
+      isPersian ? 'ارزش‌گذاری ثبت شد.' : 'Valuation saved.';
+  String get couldNotLoadPortfolio =>
+      isPersian ? 'بارگذاری دارایی‌ها انجام نشد.' : 'Could not load portfolio.';
+  String get couldNotLoadAsset => isPersian
+      ? 'بارگذاری جزئیات دارایی انجام نشد.'
+      : 'Could not load asset details.';
+  String get couldNotSavePortfolio =>
+      isPersian ? 'ذخیره اطلاعات انجام نشد.' : 'Could not save portfolio data.';
+  String get trackedAssets =>
+      isPersian ? 'دارایی‌های پیگیری‌شده' : 'Tracked assets';
+  String get cashAccounts =>
+      isPersian ? 'موجودی حساب‌های فعال' : 'Active cash account balances';
+  String get liabilitiesNotTracked => isPersian
+      ? 'بدهی‌ها در این نسخه پیگیری نمی‌شوند؛ این صفحه ارزش خالص کامل را نشان نمی‌دهد.'
+      : 'Liabilities are not tracked yet; this is not a complete net-worth figure.';
+  String get noTrackedAssets => isPersian
+      ? 'دارایی یا موجودی فعالی برای نمایش نیست.'
+      : 'No active assets or account balances to show.';
+  String get currencyTotalsDisclosure => isPersian
+      ? 'مبالغ به تفکیک ارز نمایش داده می‌شوند و با یکدیگر جمع یا تبدیل نمی‌شوند.'
+      : 'Amounts are grouped by currency and are neither added together nor converted.';
+  String get noProfitLossDisclosure => isPersian
+      ? 'سود و زیان محاسبه نمی‌شود؛ دفتر کامل خریدوفروش در دسترس نیست.'
+      : 'Profit and loss are not calculated because a complete trade ledger is not available.';
+  String assetClassName(AssetClass value) => switch (value) {
+    AssetClass.gold => isPersian ? 'طلا' : 'Gold',
+    AssetClass.shares => isPersian ? 'سهام' : 'Shares',
+    AssetClass.funds => isPersian ? 'صندوق' : 'Funds',
+    AssetClass.crypto => isPersian ? 'رمزارز' : 'Crypto',
+    AssetClass.fx => isPersian ? 'ارز خارجی' : 'FX',
+    AssetClass.property => isPersian ? 'ملک' : 'Property',
+    AssetClass.vehicle => isPersian ? 'خودرو' : 'Vehicle',
+    AssetClass.other => isPersian ? 'سایر' : 'Other',
+  };
   String get appSection => isPersian ? 'برنامه' : 'App';
   String get backup => isPersian ? 'پشتیبان‌گیری' : 'Backup';
   String get backupDescription => isPersian

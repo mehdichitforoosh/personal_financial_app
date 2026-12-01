@@ -5,9 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:personal_financial_app/finance_app.dart';
 import 'package:personal_financial_app/core/localizations/persian_localizations.dart';
 import 'package:personal_financial_app/features/accounts/providers/account_providers.dart';
+import 'package:personal_financial_app/features/categories/providers/category_providers.dart';
+import 'package:personal_financial_app/features/accounts/presentation/accounts_screen.dart';
+import 'package:personal_financial_app/features/accounts/presentation/account_detail_screen.dart';
 import 'package:personal_financial_app/features/activity/providers/activity_providers.dart';
+import 'package:personal_financial_app/features/budgets/providers/budget_providers.dart';
 import 'package:personal_financial_app/features/dashboard/providers/dashboard_providers.dart';
 import 'package:personal_financial_app/features/accounts/domain/account.dart';
+import 'package:personal_financial_app/features/accounts/domain/account_history_entry.dart';
+import 'package:personal_financial_app/features/accounts/domain/account_repository.dart';
 import 'package:personal_financial_app/features/settings/domain/app_preferences.dart';
 import 'package:personal_financial_app/features/settings/domain/settings_repository.dart';
 import 'package:personal_financial_app/features/settings/providers/settings_providers.dart';
@@ -28,6 +34,8 @@ void main() {
           recentTransactionsProvider.overrideWith(
             (ref) async => <RecentTransaction>[],
           ),
+          monthlyCashFlowProvider.overrideWith((ref) async => []),
+          currentMonthBudgetsProvider.overrideWith((ref) async => []),
           settingsRepositoryProvider.overrideWithValue(
             _FakeSettingsRepository(),
           ),
@@ -78,6 +86,8 @@ void main() {
           recentTransactionsProvider.overrideWith(
             (ref) async => <RecentTransaction>[],
           ),
+          monthlyCashFlowProvider.overrideWith((ref) async => []),
+          currentMonthBudgetsProvider.overrideWith((ref) async => []),
           settingsRepositoryProvider.overrideWithValue(
             _FakeSettingsRepository(),
           ),
@@ -105,6 +115,8 @@ void main() {
           recentTransactionsProvider.overrideWith(
             (ref) async => <RecentTransaction>[],
           ),
+          monthlyCashFlowProvider.overrideWith((ref) async => []),
+          currentMonthBudgetsProvider.overrideWith((ref) async => []),
           settingsRepositoryProvider.overrideWithValue(
             _FakeSettingsRepository(),
           ),
@@ -152,9 +164,12 @@ void main() {
           recentTransactionsProvider.overrideWith(
             (ref) async => <RecentTransaction>[],
           ),
+          monthlyCashFlowProvider.overrideWith((ref) async => []),
+          currentMonthBudgetsProvider.overrideWith((ref) async => []),
           transactionHistoryProvider.overrideWith(
             (ref) async => <RecentTransaction>[],
           ),
+          categoriesProvider.overrideWith((ref) async => []),
           settingsRepositoryProvider.overrideWithValue(
             _FakeSettingsRepository(),
           ),
@@ -173,6 +188,11 @@ void main() {
     expect(find.text('افزودن حساب'), findsOneWidget);
 
     await tester.tap(find.text('بیشتر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('دسته‌بندی‌ها'));
+    await tester.pumpAndSettle();
+    expect(find.text('افزودن دسته‌بندی'), findsOneWidget);
+    await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('بودجه‌ها'),
@@ -299,6 +319,176 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('مبلغ این بخش 1'), findsOneWidget);
   });
+
+  testWidgets('account list opens the account detail screen', (tester) async {
+    final repository = _FakeAccountRepository();
+    repository.history = [
+      AccountHistoryEntry(
+        id: 'sent-transfer',
+        kind: AccountHistoryKind.transferSent,
+        amountMinor: 700,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 1),
+        otherAccountName: 'Savings',
+      ),
+    ];
+    final router = _accountsRouter();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accountRepositoryProvider.overrideWithValue(repository),
+          accountsProvider.overrideWith(
+            (ref) => ref.watch(accountRepositoryProvider).getAccounts(),
+          ),
+          accountProvider.overrideWith(
+            (ref, id) =>
+                ref.watch(accountRepositoryProvider).getAccountById(id),
+          ),
+          accountHistoryProvider.overrideWith(
+            (ref, id) =>
+                ref.watch(accountRepositoryProvider).getAccountHistory(id),
+          ),
+        ],
+        child: MaterialApp.router(
+          locale: const Locale('en'),
+          supportedLocales: const [Locale('en'), Locale('fa')],
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Checking'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Account details'), findsOneWidget);
+    expect(find.text('Balance'), findsOneWidget);
+    expect(find.text('Account history'), findsOneWidget);
+    expect(find.text('Transfer sent to Savings'), findsOneWidget);
+    expect(find.text('−700 IRR'), findsOneWidget);
+  });
+
+  testWidgets(
+    'archive requires confirmation and removes account from active list',
+    (tester) async {
+      final repository = _FakeAccountRepository();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            accountRepositoryProvider.overrideWithValue(repository),
+            accountsProvider.overrideWith(
+              (ref) => ref.watch(accountRepositoryProvider).getAccounts(),
+            ),
+            accountProvider.overrideWith(
+              (ref, id) =>
+                  ref.watch(accountRepositoryProvider).getAccountById(id),
+            ),
+            accountHistoryProvider.overrideWith(
+              (ref, id) =>
+                  ref.watch(accountRepositoryProvider).getAccountHistory(id),
+            ),
+          ],
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            supportedLocales: const [Locale('en'), Locale('fa')],
+            routerConfig: _accountsRouter(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Account actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Archive account').first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('will leave active lists'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(repository.archived, isFalse);
+      expect(find.text('Checking'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Account actions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Archive account').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Archive account').last);
+      await tester.pumpAndSettle();
+
+      expect(repository.archived, isTrue);
+      expect(find.text('Checking'), findsNothing);
+      expect(find.text('No accounts yet'), findsOneWidget);
+    },
+  );
+}
+
+GoRouter _accountsRouter() => GoRouter(
+  initialLocation: '/accounts',
+  routes: [
+    GoRoute(
+      path: '/accounts',
+      builder: (context, state) => const AccountsScreen(),
+    ),
+    GoRoute(
+      path: '/accounts/:accountId',
+      builder: (context, state) =>
+          AccountDetailScreen(accountId: state.pathParameters['accountId']!),
+    ),
+  ],
+);
+
+class _FakeAccountRepository implements AccountRepository {
+  bool archived = false;
+  List<AccountHistoryEntry> history = [];
+  Account account = Account(
+    id: 'checking',
+    name: 'Checking',
+    type: AccountType.bank,
+    currencyCode: 'IRR',
+    openingBalanceMinor: 1200,
+    currentBalanceMinor: 1200,
+    openingBalanceDate: DateTime(2026, 12, 1),
+  );
+
+  @override
+  Future<void> createAccount(Account account) async {}
+
+  @override
+  Future<List<Account>> getAccounts() async => archived ? [] : [account];
+
+  @override
+  Future<Account?> getAccountById(String id) async =>
+      id == account.id ? account.copyWithArchived(archived) : null;
+
+  @override
+  Future<void> updateAccount({
+    required String id,
+    required String name,
+    required AccountType type,
+  }) async {}
+
+  @override
+  Future<void> archiveAccount(String id) async {
+    archived = true;
+  }
+
+  @override
+  Future<List<AccountHistoryEntry>> getAccountHistory(
+    String accountId, {
+    int limit = 100,
+    int offset = 0,
+  }) async => history;
+}
+
+extension on Account {
+  Account copyWithArchived(bool archived) => Account(
+    id: id,
+    name: name,
+    type: type,
+    currencyCode: currencyCode,
+    openingBalanceMinor: openingBalanceMinor,
+    currentBalanceMinor: currentBalanceMinor,
+    openingBalanceDate: openingBalanceDate,
+    isArchived: archived,
+  );
 }
 
 class _FakeSettingsRepository implements SettingsRepository {
@@ -339,6 +529,11 @@ class _TransactionCategoriesRepository implements TransactionRepository {
 
   @override
   Future<List<RecentTransaction>> getHistory({int limit = 100}) async => [];
+
+  @override
+  Future<List<MonthlyTransactionTotals>> getMonthlyCashFlow({
+    required DateTime now,
+  }) async => [];
 
   @override
   Future<List<RecentTransaction>> getRecent({int limit = 5}) async => [];

@@ -10,7 +10,9 @@ import '../providers/account_providers.dart';
 import '../domain/account.dart';
 
 class AccountFormScreen extends ConsumerStatefulWidget {
-  const AccountFormScreen({super.key});
+  const AccountFormScreen({this.accountId, super.key});
+
+  final String? accountId;
 
   @override
   ConsumerState<AccountFormScreen> createState() => _AccountFormScreenState();
@@ -23,6 +25,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   AccountType _selectedType = AccountType.bank;
   String? _selectedCurrencyCode;
   bool _isSaving = false;
+  bool _editInitialized = false;
 
   @override
   void dispose() {
@@ -37,31 +40,45 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
       return;
     }
 
-    final currencyCode =
-        _selectedCurrencyCode ??
-        ref.read(appPreferencesProvider).asData?.value.baseCurrencyCode ??
-        'IRR';
-    final amount = parseLocalizedAmountMinor(
-      _balanceController.text,
-      scale: minorUnitScaleFor(currencyCode),
-    );
-    if (amount == null) {
-      return;
-    }
-
     setState(() => _isSaving = true);
     try {
-      await ref.read(createAccountProvider)(
-        name: _nameController.text,
-        type: _selectedType,
-        currencyCode: currencyCode,
-        openingBalanceMinor: amount,
-      );
+      if (widget.accountId == null) {
+        final currencyCode =
+            _selectedCurrencyCode ??
+            ref.read(appPreferencesProvider).asData?.value.baseCurrencyCode ??
+            'IRR';
+        final amount = parseLocalizedAmountMinor(
+          _balanceController.text,
+          scale: minorUnitScaleFor(currencyCode),
+        );
+        if (amount == null) return;
+        await ref.read(createAccountProvider)(
+          name: _nameController.text,
+          type: _selectedType,
+          currencyCode: currencyCode,
+          openingBalanceMinor: amount,
+        );
+      } else {
+        await ref.read(updateAccountProvider)(
+          id: widget.accountId!,
+          name: _nameController.text,
+          type: _selectedType,
+        );
+      }
       ref.invalidate(accountsProvider);
+      if (widget.accountId != null) {
+        ref.invalidate(accountProvider(widget.accountId!));
+      }
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(strings.accountCreated)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.accountId == null
+                ? strings.accountCreated
+                : strings.accountUpdated,
+          ),
+        ),
+      );
       context.pop();
     } catch (error) {
       if (!mounted) return;
@@ -79,16 +96,55 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final preferences = ref.watch(appPreferencesProvider).asData?.value;
+    final accountAsync = widget.accountId == null
+        ? null
+        : ref.watch(accountProvider(widget.accountId!));
+    if (accountAsync != null) {
+      if (accountAsync.isLoading) {
+        return Scaffold(
+          appBar: AppBar(title: Text(strings.editAccount)),
+          body: const Center(child: CircularProgressIndicator()),
+        );
+      }
+      if (accountAsync.hasError || accountAsync.value == null) {
+        return Scaffold(
+          appBar: AppBar(title: Text(strings.editAccount)),
+          body: Center(child: Text(strings.couldNotLoadAccounts)),
+        );
+      }
+      final account = accountAsync.value!;
+      if (!_editInitialized) {
+        _nameController.text = account.name;
+        _selectedType = account.type;
+        _editInitialized = true;
+      }
+      if (account.isArchived) {
+        return Scaffold(
+          appBar: AppBar(title: Text(strings.editAccount)),
+          body: Center(child: Text(strings.archivedAccountCannotEdit)),
+        );
+      }
+    }
+    final isEditing = widget.accountId != null;
     final currencyCode =
         _selectedCurrencyCode ?? preferences?.baseCurrencyCode ?? 'IRR';
     return Scaffold(
-      appBar: AppBar(title: Text(strings.addAccount)),
+      appBar: AppBar(
+        title: Text(isEditing ? strings.editAccount : strings.addAccount),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (isEditing) ...[
+                Text(
+                  strings.accountMetadataEditPolicy,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+              ],
               TextFormField(
                 controller: _nameController,
                 textInputAction: TextInputAction.next,
@@ -114,48 +170,53 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                   }
                 },
               ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: currencyCode,
-                decoration: InputDecoration(labelText: strings.currency),
-                items: supportedCurrencyCodes
-                    .map(
-                      (code) => DropdownMenuItem(
-                        value: code,
-                        child: Text('${strings.currencyName(code)} ($code)'),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() => _selectedCurrencyCode = value);
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _balanceController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+              if (!isEditing) ...[
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: currencyCode,
+                  decoration: InputDecoration(labelText: strings.currency),
+                  items: supportedCurrencyCodes
+                      .map(
+                        (code) => DropdownMenuItem(
+                          value: code,
+                          child: Text('${strings.currencyName(code)} ($code)'),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _selectedCurrencyCode = value);
+                    }
+                  },
                 ),
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _save(),
-                decoration: InputDecoration(
-                  labelText: strings.openingBalance(currencyCode),
-                  suffixText: currencyCode,
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _balanceController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _save(),
+                  decoration: InputDecoration(
+                    labelText: strings.openingBalance(currencyCode),
+                    suffixText: currencyCode,
+                  ),
+                  validator: (value) =>
+                      parseLocalizedAmountMinor(
+                            value ?? '',
+                            scale: minorUnitScaleFor(currencyCode),
+                          ) ==
+                          null
+                      ? strings.validAmount
+                      : null,
                 ),
-                validator: (value) =>
-                    parseLocalizedAmountMinor(
-                          value ?? '',
-                          scale: minorUnitScaleFor(currencyCode),
-                        ) ==
-                        null
-                    ? strings.validAmount
-                    : null,
-              ),
+              ],
               const SizedBox(height: 24),
               FilledButton(
-                onPressed: _isSaving ? null : _save,
+                onPressed:
+                    _isSaving || (accountAsync?.value?.isArchived ?? false)
+                    ? null
+                    : _save,
                 child: _isSaving
                     ? const SizedBox.square(
                         dimension: 20,

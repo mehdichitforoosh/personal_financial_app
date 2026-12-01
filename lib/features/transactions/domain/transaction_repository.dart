@@ -10,4 +10,8 @@ abstract interface class TransactionRepository {
   Future<List<RecentTransaction>> getRecent({int limit = 5});
 
   Future<List<RecentTransaction>> getHistory({int limit = 100});
+
+  Future<List<MonthlyTransactionTotals>> getMonthlyCashFlow({
+    required DateTime now,
+  });
 }

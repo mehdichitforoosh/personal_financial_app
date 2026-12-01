@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:enefty_icons/enefty_icons.dart';
 
 import '../../../../core/localizations/app_strings.dart';
@@ -6,9 +7,16 @@ import '../../../../core/money/money_formatter.dart';
 import '../../domain/account.dart';
 
 class AccountBalanceCard extends StatelessWidget {
-  const AccountBalanceCard({required this.account, super.key});
+  const AccountBalanceCard({
+    required this.account,
+    this.onEdit,
+    this.onArchive,
+    super.key,
+  });
 
   final Account account;
+  final VoidCallback? onEdit;
+  final VoidCallback? onArchive;
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +24,7 @@ class AccountBalanceCard extends StatelessWidget {
     final locale = Localizations.localeOf(context).languageCode;
     return Card(
       child: ListTile(
+        onTap: () => context.push('/accounts/${account.id}'),
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         leading: CircleAvatar(
           backgroundColor: Theme.of(context).colorScheme.primaryContainer,
@@ -23,23 +32,47 @@ class AccountBalanceCard extends StatelessWidget {
         ),
         title: Text(account.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(strings.accountTypeName(account.type)),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              strings.currentBalance,
-              style: Theme.of(context).textTheme.labelSmall,
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  strings.currentBalance,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  MoneyFormatter.format(
+                    amountMinor: account.currentBalanceMinor,
+                    currencyCode: account.currencyCode,
+                    languageCode: locale,
+                  ),
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              MoneyFormatter.format(
-                amountMinor: account.currentBalanceMinor,
-                currencyCode: account.currencyCode,
-                languageCode: locale,
+            if (onEdit != null && onArchive != null)
+              PopupMenuButton<String>(
+                tooltip: strings.accountActions,
+                onSelected: (action) {
+                  if (action == 'edit') onEdit!();
+                  if (action == 'archive') onArchive!();
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: Text(strings.editAccount),
+                  ),
+                  PopupMenuItem(
+                    value: 'archive',
+                    child: Text(strings.archiveAccount),
+                  ),
+                ],
+                icon: const Icon(EneftyIcons.more_circle_outline),
               ),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
           ],
         ),
       ),

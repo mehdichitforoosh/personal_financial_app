@@ -8,3 +8,9 @@ final recentTransactionsProvider = FutureProvider<List<RecentTransaction>>((
 ) {
   return ref.watch(transactionRepositoryProvider).getRecent();
 });
+
+final monthlyCashFlowProvider = FutureProvider<List<MonthlyTransactionTotals>>(
+  (ref) => ref
+      .watch(transactionRepositoryProvider)
+      .getMonthlyCashFlow(now: DateTime.now()),
+);

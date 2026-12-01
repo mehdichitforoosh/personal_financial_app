@@ -9,18 +9,28 @@ class MoneyFormatter {
     required int amountMinor,
     required String currencyCode,
     required String languageCode,
+  }) => formatBigInt(
+    amountMinor: BigInt.from(amountMinor),
+    currencyCode: currencyCode,
+    languageCode: languageCode,
+  );
+
+  static String formatBigInt({
+    required BigInt amountMinor,
+    required String currencyCode,
+    required String languageCode,
   }) {
     final locale = languageCode == 'fa' ? 'fa_IR' : 'en_US';
     final scale = minorUnitScaleFor(currencyCode);
     final formatter = NumberFormat.decimalPattern(locale);
     final divisor = BigInt.from(_powerOfTen(scale));
-    final absoluteAmount = BigInt.from(amountMinor).abs();
+    final absoluteAmount = amountMinor.abs();
     final whole = absoluteAmount ~/ divisor;
     final remainder = (absoluteAmount % divisor).toInt();
     final formattedWhole = whole <= BigInt.from(9223372036854775807)
         ? formatter.format(whole.toInt())
         : _formatBigInteger(whole, formatter, languageCode);
-    final sign = amountMinor < 0 ? '-' : '';
+    final sign = amountMinor < BigInt.zero ? '-' : '';
     final fraction = scale == 0
         ? ''
         : '.${_localizeDigits(remainder.toString().padLeft(scale, '0'), languageCode)}';

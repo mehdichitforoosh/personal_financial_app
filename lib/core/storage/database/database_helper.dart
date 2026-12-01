@@ -6,9 +6,11 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'tables/account_table.dart';
 import 'tables/app_setting_table.dart';
+import 'tables/budget_table.dart';
 import 'tables/category_table.dart';
 import 'tables/currency_table.dart';
 import 'tables/ledger_entry_table.dart';
+import 'tables/portfolio_table.dart';
 import 'tables/transaction_table.dart';
 import 'tables/transaction_split_table.dart';
 import 'tables/transfer_table.dart';
@@ -20,12 +22,15 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _databaseName = 'personal_finance.db';
-  static const int _databaseVersion = 4;
+  static const int _databaseVersion = 7;
   static final MigrationRunner _migrationRunner = MigrationRunner({
     1: _createSchema,
     2: _createSettings,
     3: _createTransfers,
     4: _createTransactionSplits,
+    5: _createCategoryNameIndexes,
+    6: _createBudgets,
+    7: _createPortfolio,
   });
 
   Database? _database;
@@ -164,5 +169,32 @@ class DatabaseHelper {
   ) async {
     await database.execute(TransactionSplitTable.createTable);
     await database.execute(TransactionSplitTable.createTransactionIndex);
+  }
+
+  static Future<void> _createCategoryNameIndexes(
+    Database database,
+    int version,
+  ) async {
+    for (final index in CategoryTable.createCustomNameIndexes) {
+      await database.execute(index);
+    }
+  }
+
+  static Future<void> _createBudgets(Database database, int version) async {
+    await database.execute(BudgetTable.createTable);
+    await database.execute(BudgetTable.createMonthIndex);
+    await database.execute(BudgetTable.createActiveIndex);
+    await database.execute(BudgetCategoryTable.createTable);
+    await database.execute(BudgetCategoryTable.createBudgetIndex);
+    await database.execute(BudgetCategoryTable.createCategoryIndex);
+  }
+
+  static Future<void> _createPortfolio(Database database, int version) async {
+    await database.execute(AssetTable.createTable);
+    await database.execute(AssetTable.createActiveIndex);
+    await database.execute(HoldingTable.createTable);
+    await database.execute(HoldingTable.createAssetIndex);
+    await database.execute(AssetValuationTable.createTable);
+    await database.execute(AssetValuationTable.createLatestIndex);
   }
 }

@@ -31,10 +31,13 @@ For common currencies, the minor unit scale follows the currency
 definition. For Toman/Rial, define an explicit app convention and never
 infer it from a display label.
 
-For assets with fractional quantities (e.g. grams or share quantities),
-use a decimal representation with defined precision. Do not use `double`
-for financial persistence or calculations. Consider scaled integers or a
-decimal library with explicit rounding rules.
+For assets with fractional quantities (e.g. grams or share quantities),
+store a positive scaled integer plus its scale (0 through 6). Parse
+localized digits and separators into that representation with integer
+arithmetic, reject values outside SQLite's signed 64-bit range, and do
+not use `double` for quantities, money, or conversions. Quantity is
+stored as entered; it is not multiplied by a unit price to produce a
+valuation in this MVP.
 
 All rounding must specify: - Precision - Rounding mode - Stage at which
 rounding occurs
@@ -63,6 +66,19 @@ as a separate ISO currency.
 -   Store the original transaction amount and currency convention.
 -   Conversion is explicit at entry/import boundaries.
 -   Display preference must not mutate stored historical values.
+
+### Account metadata and archive policy
+
+- Account editing changes only the name and account type. Currency,
+  opening balance, and opening-balance date are immutable through the
+  MVP edit flow so existing ledger values cannot be reinterpreted.
+- Account archival is soft: it removes the account from active account
+  lists and transaction/transfer choices, while retaining the account,
+  its opening-balance metadata, and all ledger/history records.
+- New metadata edits and archive operations are accepted only for an
+  existing, active account. Archiving does not delete or rewrite any
+  financial event. Account detail/history remains readable for archived
+  accounts.
 
 ### `exchange_rates`
 
@@ -190,6 +206,17 @@ financial effect.
 -   `is_archived`
 -   `sort_order`
 
+### Category management rules
+
+- Built-in categories are read-only and are never renamed or archived.
+- Custom categories require non-empty Persian and English names; names
+  are trimmed before persistence.
+- Active custom category names are unique within their income/expense
+  type, case-insensitively in each language. Archived names may be reused.
+- Custom categories may be edited or soft archived. Archival retains the
+  category row and all transaction references; archived categories are
+  excluded from new transaction and split choices.
+
 ### `tags`
 
 -   `id`
@@ -204,13 +231,10 @@ financial effect.
 ### `budgets`
 
 -   `id`
--   `name`
--   `period_type` (`monthly` in MVP)
--   `start_date`
--   `end_date` nullable
+-   `start_date` (first day of the Gregorian month)
 -   `currency_code`
 -   `total_limit_minor` nullable
--   `is_active`
+-   `is_archived`
 -   `created_at`
 -   `updated_at`
 
@@ -221,18 +245,27 @@ financial effect.
 -   `category_id`
 -   `limit_minor`
 
-Define whether a budget has an overall cap, category caps, or both.
-Avoid accidentally summing category limits twice in dashboard totals.
+Budgets are monthly in the MVP and use `start_date` as the Gregorian
+first day of the month in canonical `YYYY-MM-DD` form. A budget may have
+an optional overall cap and any number of independently configured
+expense-category caps; at least one cap is required. Each configured cap
+is a positive integer in the budget currency. Category assignments are
+unique within a budget, must reference active expense categories when
+saved, and do not have to sum to the overall cap or to each other.
+Saving or editing a budget and its category caps is atomic.
+
+Archiving is a soft archive. It preserves the budget and its category
+limits and actuals for history. Archived and ended months remain visible
+in the overview with an explicit status; archived budgets cannot be
+edited. There is no budget rollover.
 
 ### `assets`
 
 -   `id`
 -   `name`
 -   `asset_class`
--   `symbol` nullable
 -   `quantity_unit`
 -   `valuation_currency_code`
--   `valuation_method` (`manual`, `market_provider`, `formula`)
 -   `is_archived`
 -   `created_at`
 -   `updated_at`
@@ -241,10 +274,9 @@ Avoid accidentally summing category limits twice in dashboard totals.
 
 -   `id`
 -   `asset_id`
--   `portfolio_account_id` nullable
--   `quantity_decimal`
+-   `quantity_value` (positive scaled integer)
 -   `quantity_scale`
--   `average_cost_minor` nullable
+-   `acquisition_cost_minor` nullable, exact minor units
 -   `cost_currency_code` nullable
 -   `acquired_at` nullable
 -   `notes`
@@ -255,8 +287,6 @@ Avoid accidentally summing category limits twice in dashboard totals.
 
 -   `id`
 -   `asset_id`
--   `quantity_decimal` nullable
--   `unit_price_decimal` nullable
 -   `total_value_minor`
 -   `currency_code`
 -   `valuation_date`
@@ -264,9 +294,22 @@ Avoid accidentally summing category limits twice in dashboard totals.
 -   `notes`
 -   `created_at`
 
-For real estate and vehicles, total estimated value may be entered
-directly. For traded assets, unit price multiplied by quantity may be
-used. Do not conflate these valuation models.
+MVP valuations are manual total values only: `total_value_minor` must be
+positive and use the asset's configured valuation currency. Valuation
+history is immutable and retained; use the latest dated valuation, never
+average cost, for an asset's displayed value. A valuation update does not
+post a cash-ledger movement. Market-provider and formula/unit-price
+valuation methods are not implemented.
+
+Asset class, quantity unit, and valuation currency become immutable once
+the asset is created, so existing holdings and valuations cannot be
+reinterpreted. The name remains editable. Assets are soft archived;
+holdings and valuation history cannot be deleted through the app and
+remain readable after archive.
+
+There is no trade ledger, so acquisition cost is optional reference data
+only. Do not calculate or claim realized/unrealized profit or loss,
+average cost, investment performance, or cash effects from holdings.
 
 ### `goals` (optional MVP)
 
@@ -387,9 +430,29 @@ Do not store encryption keys or secrets in this table.
     expense.
 -   Do not model principal repayment as an ordinary expense.
 
-## 6. Net worth
+## 6. Scoped asset summary and net-worth limitation
 
-Net worth at time T:
+The MVP summary is a **scoped tracked-assets estimate**, not a complete
+net-worth figure. It includes:
+
+- The latest manual valuation per active asset on or before the requested
+  date (or each asset's latest valuation for the current summary).
+- Active account balances as additional tracked assets, derived from
+  opening balances and ledger movements. Accounts currently have no
+  liability/debt semantics.
+
+Values are grouped by currency. Never sum or convert across currencies;
+no base-currency conversion is performed. A date-scoped summary uses the
+latest valuation dated on or before that date and derives account
+balances through that date.
+
+Liabilities are not modeled or tracked in this MVP. The UI must clearly
+disclose that liabilities are missing/untracked and must not present the
+summary as complete net worth or imply that liability total is zero.
+Display the concept as “tracked assets; liabilities not tracked.”
+
+The future complete formula, once liabilities and dated rates are
+implemented, is:
 
 `Net worth(T) = Σ assets valued at T in base currency − Σ liabilities valued at T in base currency`
 
@@ -400,18 +463,55 @@ silently rewrite historical net worth. - Exclude goals as separate
 assets. - Avoid double-counting investment cash if it is already
 included as an account.
 
+Cross-currency conversion, liabilities, historical net-worth snapshots,
+market prices, investment trades, and portfolio P&L are outside this
+vertical slice and must not be implied by its screens or calculations.
+
 ## 7. Budget calculations
 
--   Expense splits contribute to category actuals.
--   Refunds reduce the relevant category actual only if policy says they
-    reverse prior spending; linked refunds should reverse the original
-    allocation where possible.
--   Transfers excluded.
--   Investment buys excluded.
--   Loan principal excluded from consumption spending; interest included
-    as expense.
--   Budget period boundaries use the user's selected calendar/time zone,
-    converted consistently to canonical dates.
+-   A monthly budget has exactly one currency. No cross-currency
+    conversion is performed. Only posted expense transactions whose
+    transaction currency exactly matches the budget currency are
+    counted; other currencies are excluded until exchange rates are
+    supported and the UI discloses this exclusion.
+-   The period is the Gregorian calendar month represented by the local
+    date range `[YYYY-MM-01, first day of next month)`. The date strings
+    are compared with `transactions.local_date`; UTC timestamps do not
+    redefine these boundaries. This includes year rollover and leap-day
+    transactions without special cases.
+-   Overall actual is the sum of each matching posted expense once.
+    Transfers and income are excluded. Split expenses count their
+    transaction amount once toward overall actual.
+-   Category actuals use split allocations whenever split rows exist;
+    otherwise they use the transaction's single `category_id`.
+    Allocation rows do not create or multiply overall expense actuals.
+-   The overall cap and category caps are independent views. Never add
+    category caps to the overall cap, or category actuals to the overall
+    actual. Show spent and remaining separately for each configured
+    cap. An uncapped overall or category value is labelled “uncapped,”
+    never represented as a zero cap.
+-   There is no rollover. Each month's actuals and caps stand alone.
+
+## 7.1 Dashboard monthly cash-flow summary
+
+-   Dashboard income and expense totals include only posted `income` and
+    `expense` transactions. Transfers are excluded.
+-   The dashboard reports month-to-date using the local Gregorian
+    calendar: include `transactions.local_date` from the first day of
+    the current month through the current local date, using an inclusive
+    start and an exclusive end at the next local date (capped at the
+    first day of the next month). UTC timestamps do not define this
+    reporting window, and future-dated transactions are excluded.
+-   Totals are grouped by transaction currency. Never add amounts from
+    different currencies or convert to the configured base currency
+    without an applicable exchange rate and an explicit conversion
+    policy. The dashboard labels the period as month-to-date and
+    discloses that currencies are shown separately.
+-   Dashboard budget progress uses the budget repository's monthly
+    summaries for active budgets whose Gregorian `start_date` is the
+    current month. Budget actuals retain the full-calendar-month
+    `[start_date, first day of next month)` period defined above and
+    remain limited to the exact budget currency.
 
 ## 8. Duplicate detection
 

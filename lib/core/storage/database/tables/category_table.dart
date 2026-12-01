@@ -8,6 +8,19 @@ class CategoryTable {
   static const isArchived = 'is_archived';
   static const createdAt = 'created_at';
 
+  static const createCustomNameIndexes = [
+    '''
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_custom_name_fa
+    ON $tableName($type, lower(trim($nameFa)))
+    WHERE $isSystem = 0 AND $isArchived = 0
+    ''',
+    '''
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_custom_name_en
+    ON $tableName($type, lower(trim($nameEn)))
+    WHERE $isSystem = 0 AND $isArchived = 0
+    ''',
+  ];
+
   static const createTable =
       '''
     CREATE TABLE $tableName (

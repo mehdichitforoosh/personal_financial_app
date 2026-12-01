@@ -182,6 +182,44 @@ class SqliteTransactionRepository implements TransactionRepository {
     return _loadTransactions(database, limit);
   }
 
+  @override
+  Future<List<MonthlyTransactionTotals>> getMonthlyCashFlow({
+    required DateTime now,
+  }) async {
+    final start = DateTime(now.year, now.month);
+    final nextMonth = DateTime(now.year, now.month + 1);
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    final endExclusive = tomorrow.isBefore(nextMonth) ? tomorrow : nextMonth;
+    final database = await _databaseHelper.db;
+    final rows = await database.rawQuery(
+      '''
+      SELECT
+        ${TransactionTable.currencyCode} AS currency_code,
+        SUM(CASE WHEN ${TransactionTable.transactionType} = 'income'
+          THEN ${TransactionTable.amountMinor} ELSE 0 END) AS income_minor,
+        SUM(CASE WHEN ${TransactionTable.transactionType} = 'expense'
+          THEN ${TransactionTable.amountMinor} ELSE 0 END) AS expense_minor
+      FROM ${TransactionTable.tableName}
+      WHERE ${TransactionTable.status} = 'posted'
+        AND ${TransactionTable.transactionType} IN ('income', 'expense')
+        AND ${TransactionTable.localDate} >= ?
+        AND ${TransactionTable.localDate} < ?
+      GROUP BY ${TransactionTable.currencyCode}
+      ORDER BY ${TransactionTable.currencyCode}
+      ''',
+      [_dateOnly(start), _dateOnly(endExclusive)],
+    );
+    return rows
+        .map(
+          (row) => MonthlyTransactionTotals(
+            currencyCode: row['currency_code']! as String,
+            incomeMinor: row['income_minor']! as int,
+            expenseMinor: row['expense_minor']! as int,
+          ),
+        )
+        .toList(growable: false);
+  }
+
   Future<List<RecentTransaction>> _loadTransactions(
     Database database,
     int limit,

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personal_financial_app/core/storage/database/database_helper.dart';
+import 'package:personal_financial_app/core/storage/database/tables/budget_table.dart';
+import 'package:personal_financial_app/core/storage/database/tables/portfolio_table.dart';
 import 'package:personal_financial_app/features/accounts/data/sqlite_account_repository.dart';
 import 'package:personal_financial_app/features/settings/data/sqlite_settings_repository.dart';
 import 'package:personal_financial_app/features/transactions/data/sqlite_transaction_repository.dart';
@@ -17,12 +19,39 @@ void main() {
     await databases.first.query('accounts');
     await databases.first.query('transactions');
     await databases.first.query('transaction_splits');
+    await databases.first.query(BudgetTable.tableName);
+    await databases.first.query(BudgetCategoryTable.tableName);
+    await databases.first.query(AssetTable.tableName);
+    await databases.first.query(HoldingTable.tableName);
+    await databases.first.query(AssetValuationTable.tableName);
     final version = await databases.first.rawQuery('PRAGMA user_version');
-    expect(version.single['user_version'], 4);
+    expect(version.single['user_version'], 7);
+    final categoryIndexes = await databases.first.rawQuery(
+      'PRAGMA index_list(categories)',
+    );
+    expect(
+      categoryIndexes.map((index) => index['name']),
+      containsAll([
+        'idx_categories_custom_name_fa',
+        'idx_categories_custom_name_en',
+      ]),
+    );
     expect(await databases.first.rawQuery('PRAGMA foreign_key_check'), isEmpty);
     expect(
       await databases.first.rawQuery(
         'PRAGMA foreign_key_list(transaction_splits)',
+      ),
+      hasLength(2),
+    );
+    expect(
+      await databases.first.rawQuery(
+        'PRAGMA foreign_key_list(${BudgetCategoryTable.tableName})',
+      ),
+      hasLength(2),
+    );
+    expect(
+      await databases.first.rawQuery(
+        'PRAGMA foreign_key_list(${HoldingTable.tableName})',
       ),
       hasLength(2),
     );
