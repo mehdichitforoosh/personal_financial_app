@@ -15,6 +15,8 @@ class CreateTransfer {
     required int amountMinor,
     required String currencyCode,
     required DateTime occurredAt,
+    int? destinationAmountMinor,
+    String? destinationCurrencyCode,
     String? note,
   }) async {
     if (sourceAccountId.trim().isEmpty || destinationAccountId.trim().isEmpty) {
@@ -29,6 +31,19 @@ class CreateTransfer {
     if (currencyCode.trim().isEmpty) {
       throw ArgumentError.value(currencyCode, 'currencyCode');
     }
+    if (destinationAmountMinor != null && destinationAmountMinor <= 0) {
+      throw ArgumentError.value(
+        destinationAmountMinor,
+        'destinationAmountMinor',
+      );
+    }
+    if (destinationCurrencyCode != null &&
+        destinationCurrencyCode.trim().isEmpty) {
+      throw ArgumentError.value(
+        destinationCurrencyCode,
+        'destinationCurrencyCode',
+      );
+    }
 
     await _repository.create(
       Transfer(
@@ -38,6 +53,8 @@ class CreateTransfer {
         amountMinor: amountMinor,
         currencyCode: currencyCode,
         occurredAt: occurredAt,
+        destinationAmountMinor: destinationAmountMinor,
+        destinationCurrencyCode: destinationCurrencyCode,
         note: _trimOrNull(note),
       ),
     );

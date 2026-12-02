@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/dates/app_calendar.dart';
+import '../../../core/dates/calendar_system.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/currency_precision.dart';
 import '../../../core/utils/localized_integer.dart';
@@ -9,6 +11,7 @@ import '../../budgets/providers/budget_providers.dart';
 import '../../accounts/providers/account_providers.dart';
 import '../../activity/providers/activity_providers.dart';
 import '../../dashboard/providers/dashboard_providers.dart';
+import '../../settings/providers/settings_providers.dart';
 import '../../accounts/domain/account.dart';
 import '../domain/financial_transaction.dart';
 import '../domain/transaction_category.dart';
@@ -21,9 +24,14 @@ import 'widgets/transaction_empty_accounts.dart';
 import 'widgets/transaction_split_editor.dart';
 
 class TransactionFormScreen extends ConsumerStatefulWidget {
-  const TransactionFormScreen({required this.kind, super.key});
+  const TransactionFormScreen({
+    required this.kind,
+    this.originalTransaction,
+    super.key,
+  });
 
   final TransactionKind kind;
+  final FinancialTransaction? originalTransaction;
 
   @override
   ConsumerState<TransactionFormScreen> createState() =>
@@ -40,6 +48,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   bool _isSplitExpense = false;
   final List<TransactionSplitDraft> _splits = [];
   bool _isSaving = false;
+  bool _isInitialized = false;
+  DateTime _occurredAt = DateTime.now();
 
   @override
   void dispose() {
@@ -55,6 +65,27 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   Future<void> _save(Account account, TransactionCategory category) async {
     final strings = AppStrings.of(context);
     if (!_formKey.currentState!.validate()) return;
+    final original = widget.originalTransaction;
+    if (original != null) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(strings.correctTransaction),
+          content: Text(strings.correctionConfirmation),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(strings.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(strings.correctTransaction),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
 
     final amount = parseLocalizedAmountMinor(
       _amountController.text,
@@ -95,12 +126,25 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
     setState(() => _isSaving = true);
     try {
-      if (_isSplitExpense) {
+      if (original != null) {
+        await ref.read(correctTransactionProvider)(
+          originalTransactionId: original.id,
+          original: original,
+          accountId: account.id,
+          categoryId: _isSplitExpense ? null : category.id,
+          amountMinor: amount,
+          currencyCode: account.currencyCode,
+          occurredAt: _occurredAt,
+          splits: transactionSplits,
+          payee: _payeeController.text,
+          note: _noteController.text,
+        );
+      } else if (_isSplitExpense) {
         await ref.read(createSplitExpenseProvider)(
           accountId: account.id,
           amountMinor: amount,
           currencyCode: account.currencyCode,
-          occurredAt: DateTime.now(),
+          occurredAt: _occurredAt,
           splits: transactionSplits,
           payee: _payeeController.text,
           note: _noteController.text,
@@ -112,26 +156,36 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           categoryId: category.id,
           amountMinor: amount,
           currencyCode: account.currencyCode,
-          occurredAt: DateTime.now(),
+          occurredAt: _occurredAt,
           payee: _payeeController.text,
           note: _noteController.text,
         );
       }
       ref
         ..invalidate(accountsProvider)
+        ..invalidate(accountHistoryProvider)
         ..invalidate(recentTransactionsProvider)
         ..invalidate(transactionHistoryProvider)
         ..invalidate(filteredTransactionHistoryProvider)
         ..invalidate(monthlyCashFlowProvider);
+      if (original != null) {
+        ref.invalidate(financialTransactionProvider(original.id));
+      }
       if (widget.kind == TransactionKind.expense) {
         ref
           ..invalidate(budgetsProvider)
           ..invalidate(currentMonthBudgetsProvider);
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(strings.transactionSaved)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            original == null
+                ? strings.transactionSaved
+                : strings.transactionCorrected,
+          ),
+        ),
+      );
       context.pop();
     } catch (error) {
       if (!mounted) return;
@@ -152,6 +206,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
+    final original = widget.originalTransaction;
     final kind = widget.kind;
     final accounts = ref.watch(accountsProvider);
     final categories = ref.watch(transactionCategoriesProvider(kind));
@@ -159,7 +214,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         ? strings.income
         : strings.expense;
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(original == null ? title : strings.correctTransaction),
+      ),
       body: accounts.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => Center(
@@ -181,6 +238,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             data: (categoryItems) {
               if (categoryItems.isEmpty) {
                 return Center(child: Text(strings.noCategories));
+              }
+              if (original != null) {
+                _initializeCorrectionCategories(original, categoryItems);
               }
               final account = _selectedAccount(accountItems);
               final category = _selectedCategory(categoryItems);
@@ -312,6 +372,38 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   : null,
             ),
             const SizedBox(height: 16),
+            InputDecorator(
+              decoration: InputDecoration(
+                labelText: strings.transactionDate,
+                border: const OutlineInputBorder(),
+              ),
+              child: Semantics(
+                button: true,
+                label: strings.transactionDate,
+                child: InkWell(
+                  onTap: _selectDate,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      formatAppDate(
+                        _occurredAt,
+                        languageCode: Localizations.localeOf(
+                          context,
+                        ).languageCode,
+                        calendarSystem:
+                            ref
+                                .watch(appPreferencesProvider)
+                                .asData
+                                ?.value
+                                .calendarSystem ??
+                            CalendarSystem.shamsi,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _payeeController,
               textInputAction: TextInputAction.next,
@@ -347,6 +439,106 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       (account) => account.id == _accountId,
       orElse: () => accounts.first,
     );
+  }
+
+  void _initializeFromTransaction(FinancialTransaction transaction) {
+    _isInitialized = true;
+    _accountId = transaction.accountId;
+    _categoryId = transaction.categoryId;
+    _amountController.text = _amountInput(
+      transaction.amountMinor,
+      minorUnitScaleFor(transaction.currencyCode),
+    );
+    _payeeController.text = transaction.payee ?? '';
+    _noteController.text = transaction.note ?? '';
+    _occurredAt = transaction.occurredAt.toLocal();
+  }
+
+  void _initializeCorrectionCategories(
+    FinancialTransaction transaction,
+    List<TransactionCategory> categories,
+  ) {
+    if (_isInitialized) return;
+    _initializeFromTransaction(transaction);
+    if (categories.isEmpty) return;
+
+    if (transaction.splits.isEmpty) {
+      if (!categories.any((category) => category.id == _categoryId)) {
+        _categoryId = categories.first.id;
+      }
+      return;
+    }
+
+    if (categories.length < 2) {
+      _categoryId = categories.first.id;
+      return;
+    }
+
+    final allocatedByCategory = <String, int>{};
+    for (final split in transaction.splits) {
+      final categoryId =
+          categories.any((category) => category.id == split.categoryId)
+          ? split.categoryId
+          : categories
+                .firstWhere(
+                  (category) => !allocatedByCategory.containsKey(category.id),
+                  orElse: () => categories.first,
+                )
+                .id;
+      allocatedByCategory.update(
+        categoryId,
+        (amount) => amount + split.amountMinor,
+        ifAbsent: () => split.amountMinor,
+      );
+    }
+
+    if (allocatedByCategory.length < 2) {
+      _categoryId = allocatedByCategory.keys.first;
+      return;
+    }
+
+    _isSplitExpense = true;
+    for (final entry in allocatedByCategory.entries) {
+      final draft = TransactionSplitDraft(categoryId: entry.key);
+      draft.amountController.text = _amountInput(
+        entry.value,
+        minorUnitScaleFor(transaction.currencyCode),
+      );
+      _splits.add(draft);
+    }
+  }
+
+  String _amountInput(int amountMinor, int scale) {
+    if (scale == 0) return amountMinor.toString();
+    final digits = amountMinor.toString().padLeft(scale + 1, '0');
+    final whole = digits.substring(0, digits.length - scale);
+    final fraction = digits
+        .substring(digits.length - scale)
+        .replaceFirst(RegExp(r'0+$'), '');
+    return fraction.isEmpty ? whole : '$whole.$fraction';
+  }
+
+  Future<void> _selectDate() async {
+    final selected = await showAppDatePicker(
+      context: context,
+      calendarSystem:
+          ref.read(appPreferencesProvider).asData?.value.calendarSystem ??
+          CalendarSystem.shamsi,
+      initialDate: _occurredAt,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200, 12, 31),
+    );
+    if (selected != null && mounted) {
+      setState(() {
+        _occurredAt = DateTime(
+          selected.year,
+          selected.month,
+          selected.day,
+          _occurredAt.hour,
+          _occurredAt.minute,
+        );
+      });
+    }
   }
 
   TransactionCategory _selectedCategory(List<TransactionCategory> categories) {

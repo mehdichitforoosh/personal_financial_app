@@ -60,6 +60,18 @@ class AppStrings {
   String get addTransaction => isPersian ? 'ثبت تراکنش' : 'Add transaction';
   String get income => isPersian ? 'درآمد' : 'Income';
   String get expense => isPersian ? 'هزینه' : 'Expense';
+  String get correctTransaction =>
+      isPersian ? 'اصلاح تراکنش' : 'Correct transaction';
+  String get transactionDate => isPersian ? 'تاریخ تراکنش' : 'Transaction date';
+  String get transactionCorrected => isPersian
+      ? 'تراکنش اصلاح شد؛ سابقه قبلی حفظ شده است.'
+      : 'Transaction corrected; the original is retained in history.';
+  String get transactionCannotBeCorrected => isPersian
+      ? 'این تراکنش در دسترس نیست یا قابل اصلاح نیست.'
+      : 'This transaction is unavailable or cannot be corrected.';
+  String get correctionConfirmation => isPersian
+      ? 'تراکنش قبلی حذف نمی‌شود؛ اثر آن معکوس و سابقه آن باطل می‌شود و نسخه اصلاح‌شده به‌عنوان رویداد جدید ثبت خواهد شد.'
+      : 'The original will not be deleted. Its ledger effect will be reversed, it will be marked voided, and the correction will be posted as a new event.';
   String get transfer => isPersian ? 'انتقال وجه' : 'Transfer';
   String get transferFrom => isPersian ? 'از حساب' : 'From account';
   String get transferTo => isPersian ? 'به حساب' : 'To account';
@@ -69,8 +81,15 @@ class AppStrings {
       ? 'برای انتقال، دست‌کم دو حساب فعال بسازید.'
       : 'Create at least two active accounts to make a transfer.';
   String get needMatchingAccount => isPersian
-      ? 'حساب فعال دیگری با همین واحد پول موجود نیست.'
-      : 'No other active account with the same currency is available.';
+      ? 'حساب فعال دیگری برای انتقال موجود نیست.'
+      : 'No other active account is available for this transfer.';
+  String get sourceTransferAmount =>
+      isPersian ? 'مبلغ کسرشده از مبدأ' : 'Amount sent';
+  String get destinationTransferAmount =>
+      isPersian ? 'مبلغ دریافت‌شده در مقصد' : 'Amount received';
+  String get crossCurrencyTransferDisclosure => isPersian
+      ? 'هر دو مبلغ را دقیق وارد کنید. نرخ فقط به‌صورت نسبت دقیق این دو مبلغ ذخیره می‌شود؛ تبدیل یا گردکردن خودکار انجام نمی‌شود.'
+      : 'Enter both amounts exactly. The rate is stored as the exact ratio of these amounts; no automatic conversion or rounding is applied.';
   String get transferSourceUnavailable => isPersian
       ? 'حساب مبدأ وجود ندارد یا بایگانی شده است.'
       : 'The source account is missing or archived.';
@@ -78,8 +97,8 @@ class AppStrings {
       ? 'حساب مقصد وجود ندارد یا بایگانی شده است.'
       : 'The destination account is missing or archived.';
   String get transferCurrencyMismatch => isPersian
-      ? 'واحد پول حساب مبدأ و مقصد باید یکسان باشد.'
-      : 'Source and destination accounts must use the same currency.';
+      ? 'واحد پول و مبلغ انتقال با حساب‌های انتخاب‌شده سازگار نیست.'
+      : 'Transfer currencies and amounts do not match the selected accounts.';
   String get recentTransactions =>
       isPersian ? 'تراکنش‌های اخیر' : 'Recent transactions';
   String get monthlyCashFlow => isPersian

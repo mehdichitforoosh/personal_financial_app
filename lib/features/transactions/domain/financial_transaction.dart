@@ -12,6 +12,7 @@ class FinancialTransaction {
     this.payee,
     this.note,
     this.splits = const [],
+    this.correctionOfTransactionId,
   });
 
   final String id;
@@ -24,6 +25,7 @@ class FinancialTransaction {
   final String? payee;
   final String? note;
   final List<TransactionSplit> splits;
+  final String? correctionOfTransactionId;
 }
 
 class TransactionSplit {

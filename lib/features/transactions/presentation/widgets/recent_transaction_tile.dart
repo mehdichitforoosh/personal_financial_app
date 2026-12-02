@@ -11,9 +11,14 @@ import '../../domain/financial_transaction.dart';
 import '../../domain/transaction_kind.dart';
 
 class RecentTransactionTile extends ConsumerWidget {
-  const RecentTransactionTile({required this.transaction, super.key});
+  const RecentTransactionTile({
+    required this.transaction,
+    this.onCorrect,
+    super.key,
+  });
 
   final RecentTransaction transaction;
+  final VoidCallback? onCorrect;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,15 +60,35 @@ class RecentTransactionTile extends ConsumerWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Text(
-        '${isIncome ? '+' : '−'}$amount',
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          color: isIncome
-              ? Theme.of(context).colorScheme.primary
-              : Theme.of(context).colorScheme.error,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+      trailing: onCorrect == null
+          ? Text(
+              '${isIncome ? '+' : '−'}$amount',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: isIncome
+                    ? Theme.of(context).colorScheme.primary
+                    : Theme.of(context).colorScheme.error,
+                fontWeight: FontWeight.w700,
+              ),
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${isIncome ? '+' : '−'}$amount',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: isIncome
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.error,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                IconButton(
+                  onPressed: onCorrect,
+                  tooltip: strings.correctTransaction,
+                  icon: const Icon(EneftyIcons.edit_2_outline),
+                ),
+              ],
+            ),
     );
   }
 }

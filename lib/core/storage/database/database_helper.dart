@@ -22,7 +22,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _databaseName = 'personal_finance.db';
-  static const int schemaVersion = 7;
+  static const int schemaVersion = 9;
   static final MigrationRunner _migrationRunner = MigrationRunner({
     1: _createSchema,
     2: _createSettings,
@@ -31,7 +31,12 @@ class DatabaseHelper {
     5: _createCategoryNameIndexes,
     6: _createBudgets,
     7: _createPortfolio,
+    8: _upgradeCrossCurrencyTransfers,
+    9: _addTransactionCorrectionLink,
   });
+
+  @visibleForTesting
+  static MigrationRunner get migrationRunnerForTesting => _migrationRunner;
 
   Database? _database;
   Future<Database>? _openingDatabase;
@@ -125,6 +130,80 @@ class DatabaseHelper {
   Future<Database> openValidationDatabase() async {
     _configureDatabaseFactory();
     return _openDatabase(inMemoryDatabasePath, singleInstance: false);
+  }
+
+  static Future<void> _upgradeCrossCurrencyTransfers(
+    Database database,
+    int version,
+  ) async {
+    await database.execute('''
+      CREATE TEMP TABLE transfer_rows_backup AS
+      SELECT * FROM ${TransferTable.tableName}
+    ''');
+    await database.execute('''
+      CREATE TEMP TABLE transfer_links_backup AS
+      SELECT ${TransactionTable.id}, ${TransactionTable.transferId}
+      FROM ${TransactionTable.tableName}
+      WHERE ${TransactionTable.transferId} IS NOT NULL
+    ''');
+    await database.update(
+      TransactionTable.tableName,
+      {TransactionTable.transferId: null},
+      where: '${TransactionTable.transferId} IS NOT NULL',
+    );
+    await database.execute('DROP TABLE ${TransferTable.tableName}');
+    await database.execute(TransferTable.createCrossCurrencyTable);
+    await database.execute('''
+      INSERT INTO ${TransferTable.tableName} (
+        ${TransferTable.id},
+        ${TransferTable.sourceAccountId},
+        ${TransferTable.destinationAccountId},
+        ${TransferTable.sourceAmountMinor},
+        ${TransferTable.sourceCurrencyCode},
+        ${TransferTable.destinationAmountMinor},
+        ${TransferTable.destinationCurrencyCode},
+        ${TransferTable.occurredAtUtc},
+        ${TransferTable.note},
+        ${TransferTable.createdAt}
+      )
+      SELECT
+        ${TransferTable.id},
+        ${TransferTable.sourceAccountId},
+        ${TransferTable.destinationAccountId},
+        ${TransferTable.sourceAmountMinor},
+        ${TransferTable.sourceCurrencyCode},
+        ${TransferTable.destinationAmountMinor},
+        ${TransferTable.destinationCurrencyCode},
+        ${TransferTable.occurredAtUtc},
+        ${TransferTable.note},
+        ${TransferTable.createdAt}
+      FROM transfer_rows_backup
+    ''');
+    await database.execute('''
+      UPDATE ${TransactionTable.tableName}
+      SET ${TransactionTable.transferId} = (
+        SELECT ${TransactionTable.transferId}
+        FROM transfer_links_backup
+        WHERE transfer_links_backup.${TransactionTable.id} =
+          ${TransactionTable.tableName}.${TransactionTable.id}
+      )
+      WHERE ${TransactionTable.id} IN (
+        SELECT ${TransactionTable.id} FROM transfer_links_backup
+      )
+    ''');
+    await database.execute('DROP TABLE transfer_rows_backup');
+    await database.execute('DROP TABLE transfer_links_backup');
+  }
+
+  static Future<void> _addTransactionCorrectionLink(
+    Database database,
+    int version,
+  ) async {
+    await database.execute('''
+      ALTER TABLE ${TransactionTable.tableName}
+      ADD COLUMN correction_of_transaction_id TEXT
+      REFERENCES ${TransactionTable.tableName}(${TransactionTable.id})
+    ''');
   }
 
   static Future<void> _createSchema(Database database, int version) async {

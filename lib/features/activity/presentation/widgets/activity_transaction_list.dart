@@ -4,9 +4,14 @@ import '../../../transactions/domain/financial_transaction.dart';
 import '../../../transactions/presentation/widgets/recent_transaction_tile.dart';
 
 class ActivityTransactionList extends StatelessWidget {
-  const ActivityTransactionList({required this.transactions, super.key});
+  const ActivityTransactionList({
+    required this.transactions,
+    required this.onCorrect,
+    super.key,
+  });
 
   final List<RecentTransaction> transactions;
+  final ValueChanged<String> onCorrect;
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +20,10 @@ class ActivityTransactionList extends StatelessWidget {
       child: Column(
         children: [
           for (final transaction in transactions)
-            RecentTransactionTile(transaction: transaction),
+            RecentTransactionTile(
+              transaction: transaction,
+              onCorrect: () => onCorrect(transaction.id),
+            ),
         ],
       ),
     );

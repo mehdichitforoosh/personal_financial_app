@@ -567,6 +567,18 @@ class _FakeSettingsRepository implements SettingsRepository {
 
 class _TransactionCategoriesRepository implements TransactionRepository {
   String? lastQuery;
+
+  @override
+  Future<FinancialTransaction?> getTransaction(String id) async => null;
+
+  @override
+  Future<void> correct(
+    String originalTransactionId,
+    FinancialTransaction correction,
+  ) async {
+    throw StateError('The test repository does not support corrections.');
+  }
+
   @override
   Future<void> create(FinancialTransaction transaction) async {
     throw StateError('The invalid form must not submit.');

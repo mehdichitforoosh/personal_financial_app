@@ -21,118 +21,234 @@ class SqliteTransactionRepository implements TransactionRepository {
   @override
   Future<void> create(FinancialTransaction transaction) async {
     final database = await _databaseHelper.db;
+    await database.transaction((txn) => _validateAndInsert(txn, transaction));
+  }
+
+  @override
+  Future<FinancialTransaction?> getTransaction(String id) async {
+    final database = await _databaseHelper.db;
+    final rows = await database.query(
+      TransactionTable.tableName,
+      where: '${TransactionTable.id} = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty ||
+        rows.single[TransactionTable.transactionType] == 'transfer') {
+      return null;
+    }
+    final row = rows.single;
+    final splitRows = await database.query(
+      TransactionSplitTable.tableName,
+      where: '${TransactionSplitTable.transactionId} = ?',
+      whereArgs: [id],
+      orderBy: TransactionSplitTable.id,
+    );
+    return FinancialTransaction(
+      id: id,
+      kind: row[TransactionTable.transactionType] == 'income'
+          ? TransactionKind.income
+          : TransactionKind.expense,
+      accountId: row[TransactionTable.accountId]! as String,
+      categoryId: row[TransactionTable.categoryId] as String?,
+      amountMinor: row[TransactionTable.amountMinor]! as int,
+      currencyCode: row[TransactionTable.currencyCode]! as String,
+      occurredAt: DateTime.parse(
+        row[TransactionTable.occurredAtUtc]! as String,
+      ),
+      payee: row[TransactionTable.payee] as String?,
+      note: row[TransactionTable.note] as String?,
+      splits: splitRows
+          .map(
+            (split) => TransactionSplit(
+              categoryId: split[TransactionSplitTable.categoryId]! as String,
+              amountMinor: split[TransactionSplitTable.amountMinor]! as int,
+            ),
+          )
+          .toList(growable: false),
+      correctionOfTransactionId: row['correction_of_transaction_id'] as String?,
+    );
+  }
+
+  @override
+  Future<void> correct(
+    String originalTransactionId,
+    FinancialTransaction correction,
+  ) async {
+    if (originalTransactionId.isEmpty ||
+        correction.id == originalTransactionId) {
+      throw ArgumentError('The correction request is invalid.');
+    }
+    final database = await _databaseHelper.db;
     await database.transaction((txn) async {
-      final accountRows = await txn.query(
-        AccountTable.tableName,
-        columns: [AccountTable.currencyCode, AccountTable.isArchived],
-        where: '${AccountTable.id} = ?',
-        whereArgs: [transaction.accountId],
+      final originals = await txn.query(
+        TransactionTable.tableName,
+        columns: [TransactionTable.transactionType, TransactionTable.status],
+        where: '${TransactionTable.id} = ?',
+        whereArgs: [originalTransactionId],
         limit: 1,
       );
-      if (accountRows.isEmpty ||
-          accountRows.single[AccountTable.isArchived] == 1) {
-        throw StateError('The selected account does not exist or is archived.');
-      }
-      if (accountRows.single[AccountTable.currencyCode] !=
-          transaction.currencyCode) {
-        throw StateError('Transaction currency must match the account.');
+      if (originals.isEmpty ||
+          originals.single[TransactionTable.status] != 'posted' ||
+          originals.single[TransactionTable.transactionType] == 'transfer' ||
+          originals.single[TransactionTable.transactionType] !=
+              correction.kind.storageValue) {
+        throw StateError(
+          'Only a posted transaction of the same type can be corrected.',
+        );
       }
 
-      if (transaction.splits.isEmpty) {
+      final timestamp = DateTime.now().toUtc().toIso8601String();
+      final originalEntries = await txn.query(
+        LedgerEntryTable.tableName,
+        where: '${LedgerEntryTable.transactionId} = ?',
+        whereArgs: [originalTransactionId],
+      );
+      if (originalEntries.isEmpty) {
+        throw StateError('The posted transaction has no ledger movement.');
+      }
+      for (final entry in originalEntries) {
+        final amount = entry[LedgerEntryTable.amountMinorSigned]! as int;
+        await txn.insert(LedgerEntryTable.tableName, {
+          LedgerEntryTable.id: _uuid.v4(),
+          LedgerEntryTable.transactionId: originalTransactionId,
+          LedgerEntryTable.accountId: entry[LedgerEntryTable.accountId],
+          LedgerEntryTable.entryRole: 'correction_reversal',
+          LedgerEntryTable.amountMinorSigned: -amount,
+          LedgerEntryTable.currencyCode: entry[LedgerEntryTable.currencyCode],
+          LedgerEntryTable.effectiveAt: timestamp,
+          LedgerEntryTable.createdAt: timestamp,
+        }, conflictAlgorithm: ConflictAlgorithm.abort);
+      }
+      await txn.update(
+        TransactionTable.tableName,
+        {
+          TransactionTable.status: 'voided',
+          TransactionTable.updatedAt: timestamp,
+        },
+        where: '${TransactionTable.id} = ? AND ${TransactionTable.status} = ?',
+        whereArgs: [originalTransactionId, 'posted'],
+      );
+      await _validateAndInsert(
+        txn,
+        correction,
+        correctionOfTransactionId: originalTransactionId,
+      );
+    });
+  }
+
+  Future<void> _validateAndInsert(
+    Transaction txn,
+    FinancialTransaction transaction, {
+    String? correctionOfTransactionId,
+  }) async {
+    final accountRows = await txn.query(
+      AccountTable.tableName,
+      columns: [AccountTable.currencyCode, AccountTable.isArchived],
+      where: '${AccountTable.id} = ?',
+      whereArgs: [transaction.accountId],
+      limit: 1,
+    );
+    if (accountRows.isEmpty ||
+        accountRows.single[AccountTable.isArchived] == 1) {
+      throw StateError('The selected account does not exist or is archived.');
+    }
+    if (accountRows.single[AccountTable.currencyCode] !=
+        transaction.currencyCode) {
+      throw StateError('Transaction currency must match the account.');
+    }
+    if (transaction.splits.isEmpty) {
+      final categoryRows = await txn.query(
+        CategoryTable.tableName,
+        columns: [CategoryTable.type, CategoryTable.isArchived],
+        where: '${CategoryTable.id} = ?',
+        whereArgs: [transaction.categoryId],
+        limit: 1,
+      );
+      if (categoryRows.isEmpty ||
+          categoryRows.single[CategoryTable.isArchived] == 1 ||
+          categoryRows.single[CategoryTable.type] !=
+              transaction.kind.storageValue) {
+        throw StateError('The selected category is unavailable for this type.');
+      }
+    } else {
+      if (transaction.kind != TransactionKind.expense ||
+          transaction.categoryId != null ||
+          transaction.splits.length < 2) {
+        throw StateError(
+          'Only expenses with multiple categories may be split.',
+        );
+      }
+      var allocated = 0;
+      final seenCategories = <String>{};
+      for (final split in transaction.splits) {
+        if (split.amountMinor <= 0 ||
+            split.amountMinor > transaction.amountMinor - allocated ||
+            !seenCategories.add(split.categoryId)) {
+          throw StateError('Split categories and amounts are invalid.');
+        }
+        allocated += split.amountMinor;
         final categoryRows = await txn.query(
           CategoryTable.tableName,
           columns: [CategoryTable.type, CategoryTable.isArchived],
           where: '${CategoryTable.id} = ?',
-          whereArgs: [transaction.categoryId],
+          whereArgs: [split.categoryId],
           limit: 1,
         );
         if (categoryRows.isEmpty ||
             categoryRows.single[CategoryTable.isArchived] == 1 ||
             categoryRows.single[CategoryTable.type] !=
-                transaction.kind.storageValue) {
-          throw StateError(
-            'The selected category is unavailable for this type.',
-          );
-        }
-      } else {
-        if (transaction.kind != TransactionKind.expense ||
-            transaction.categoryId != null) {
-          throw StateError('Only expenses may have category splits.');
-        }
-        if (transaction.splits.length < 2) {
-          throw StateError('A split expense requires at least two categories.');
-        }
-        var allocated = 0;
-        final seenCategories = <String>{};
-        for (final split in transaction.splits) {
-          if (split.amountMinor <= 0 ||
-              split.amountMinor > transaction.amountMinor - allocated ||
-              !seenCategories.add(split.categoryId)) {
-            throw StateError('Split categories and amounts are invalid.');
-          }
-          allocated += split.amountMinor;
-
-          final categoryRows = await txn.query(
-            CategoryTable.tableName,
-            columns: [CategoryTable.type, CategoryTable.isArchived],
-            where: '${CategoryTable.id} = ?',
-            whereArgs: [split.categoryId],
-            limit: 1,
-          );
-          if (categoryRows.isEmpty ||
-              categoryRows.single[CategoryTable.isArchived] == 1 ||
-              categoryRows.single[CategoryTable.type] !=
-                  TransactionKind.expense.storageValue) {
-            throw StateError('A split category is unavailable for expenses.');
-          }
-        }
-        if (allocated != transaction.amountMinor) {
-          throw StateError('Split amounts must equal the transaction amount.');
+                TransactionKind.expense.storageValue) {
+          throw StateError('A split category is unavailable for expenses.');
         }
       }
-
-      final timestamp = DateTime.now().toUtc().toIso8601String();
-      final occurredAtUtc = transaction.occurredAt.toUtc().toIso8601String();
-      await txn.insert(TransactionTable.tableName, {
-        TransactionTable.id: transaction.id,
-        TransactionTable.transactionType: transaction.kind.storageValue,
-        TransactionTable.status: 'posted',
-        TransactionTable.occurredAtUtc: occurredAtUtc,
-        TransactionTable.localDate: _dateOnly(transaction.occurredAt),
-        TransactionTable.accountId: transaction.accountId,
-        TransactionTable.categoryId: transaction.categoryId,
-        TransactionTable.amountMinor: transaction.amountMinor,
-        TransactionTable.currencyCode: transaction.currencyCode,
-        TransactionTable.payee: transaction.payee,
-        TransactionTable.note: transaction.note,
-        TransactionTable.source: 'manual',
-        TransactionTable.createdAt: timestamp,
-        TransactionTable.updatedAt: timestamp,
-      }, conflictAlgorithm: ConflictAlgorithm.abort);
-      for (final split in transaction.splits) {
-        await txn.insert(
-          TransactionSplitTable.tableName,
-          {
-            TransactionSplitTable.id: _uuid.v4(),
-            TransactionSplitTable.transactionId: transaction.id,
-            TransactionSplitTable.categoryId: split.categoryId,
-            TransactionSplitTable.amountMinor: split.amountMinor,
-          },
-          conflictAlgorithm: ConflictAlgorithm.abort,
-        );
+      if (allocated != transaction.amountMinor) {
+        throw StateError('Split amounts must equal the transaction amount.');
       }
-      await txn.insert(LedgerEntryTable.tableName, {
-        LedgerEntryTable.id: _uuid.v4(),
-        LedgerEntryTable.transactionId: transaction.id,
-        LedgerEntryTable.accountId: transaction.accountId,
-        LedgerEntryTable.entryRole: transaction.kind.storageValue,
-        LedgerEntryTable.amountMinorSigned:
-            transaction.amountMinor * transaction.kind.ledgerSign,
-        LedgerEntryTable.currencyCode: transaction.currencyCode,
-        LedgerEntryTable.effectiveAt: occurredAtUtc,
-        LedgerEntryTable.createdAt: timestamp,
-      }, conflictAlgorithm: ConflictAlgorithm.abort);
-    });
+    }
+
+    final timestamp = DateTime.now().toUtc().toIso8601String();
+    final occurredAtUtc = transaction.occurredAt.toUtc().toIso8601String();
+    await txn.insert(TransactionTable.tableName, {
+      TransactionTable.id: transaction.id,
+      TransactionTable.transactionType: transaction.kind.storageValue,
+      TransactionTable.status: 'posted',
+      TransactionTable.occurredAtUtc: occurredAtUtc,
+      TransactionTable.localDate: _dateOnly(transaction.occurredAt),
+      TransactionTable.accountId: transaction.accountId,
+      TransactionTable.categoryId: transaction.categoryId,
+      TransactionTable.amountMinor: transaction.amountMinor,
+      TransactionTable.currencyCode: transaction.currencyCode,
+      TransactionTable.payee: transaction.payee,
+      TransactionTable.note: transaction.note,
+      TransactionTable.source: 'manual',
+      TransactionTable.createdAt: timestamp,
+      TransactionTable.updatedAt: timestamp,
+      'correction_of_transaction_id': correctionOfTransactionId,
+    }, conflictAlgorithm: ConflictAlgorithm.abort);
+    for (final split in transaction.splits) {
+      await txn.insert(
+        TransactionSplitTable.tableName,
+        {
+          TransactionSplitTable.id: _uuid.v4(),
+          TransactionSplitTable.transactionId: transaction.id,
+          TransactionSplitTable.categoryId: split.categoryId,
+          TransactionSplitTable.amountMinor: split.amountMinor,
+        },
+        conflictAlgorithm: ConflictAlgorithm.abort,
+      );
+    }
+    await txn.insert(LedgerEntryTable.tableName, {
+      LedgerEntryTable.id: _uuid.v4(),
+      LedgerEntryTable.transactionId: transaction.id,
+      LedgerEntryTable.accountId: transaction.accountId,
+      LedgerEntryTable.entryRole: transaction.kind.storageValue,
+      LedgerEntryTable.amountMinorSigned:
+          transaction.amountMinor * transaction.kind.ledgerSign,
+      LedgerEntryTable.currencyCode: transaction.currencyCode,
+      LedgerEntryTable.effectiveAt: occurredAtUtc,
+      LedgerEntryTable.createdAt: timestamp,
+    }, conflictAlgorithm: ConflictAlgorithm.abort);
   }
 
   @override

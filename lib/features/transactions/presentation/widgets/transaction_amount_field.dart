@@ -8,6 +8,7 @@ class TransactionAmountField extends StatelessWidget {
     required this.currencyCode,
     required this.scale,
     required this.validator,
+    this.label,
     super.key,
   });
 
@@ -15,6 +16,7 @@ class TransactionAmountField extends StatelessWidget {
   final String currencyCode;
   final int scale;
   final FormFieldValidator<String> validator;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +28,7 @@ class TransactionAmountField extends StatelessWidget {
       textInputAction: TextInputAction.next,
       validator: validator,
       decoration: InputDecoration(
-        labelText: strings.amount,
+        labelText: label ?? strings.amount,
         suffixText: currencyCode,
       ),
     );

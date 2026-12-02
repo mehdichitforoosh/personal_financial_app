@@ -6,6 +6,8 @@ class Transfer {
     required this.amountMinor,
     required this.currencyCode,
     required this.occurredAt,
+    this.destinationAmountMinor,
+    this.destinationCurrencyCode,
     this.note,
   });
 
@@ -14,6 +16,8 @@ class Transfer {
   final String destinationAccountId;
   final int amountMinor;
   final String currencyCode;
+  final int? destinationAmountMinor;
+  final String? destinationCurrencyCode;
   final DateTime occurredAt;
   final String? note;
 }

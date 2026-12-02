@@ -136,6 +136,8 @@ migration details during implementation.
 -   `source` (`manual`, `ocr`, `csv`, `sms`, `recurring`, `system`)
 -   `related_transaction_id` nullable
 -   `transfer_id` nullable
+-   `correction_of_transaction_id` nullable; links a replacement transaction
+    to the posted transaction it corrects
 -   `external_fingerprint` nullable
 -   `created_at`
 -   `updated_at`
@@ -183,6 +185,14 @@ The ledger is the source of truth for posted account movements. A
 transaction header is the user-facing event; ledger entries are its
 financial effect.
 
+Posted income and expense transactions are corrected rather than edited in
+place. A correction atomically adds inverse ledger entries to the original
+transaction, marks its header `voided`, then inserts a new posted transaction
+linked through `correction_of_transaction_id`. The original event and ledger
+history remain available for audit. The MVP correction flow only supports
+same-kind income/expense replacements; transfers and standalone voids are not
+currently supported.
+
 ### `transfers`
 
 -   `id`
@@ -192,7 +202,8 @@ financial effect.
 -   `source_currency_code`
 -   `destination_amount_minor`
 -   `destination_currency_code`
--   `exchange_rate_id` nullable
+-   `exchange_rate_numerator` nullable
+-   `exchange_rate_denominator` nullable
 -   `fee_amount_minor` nullable
 -   `fee_currency_code` nullable
 -   `occurred_at_utc`
@@ -394,17 +405,17 @@ Do not store encryption keys or secrets in this table.
 -   Does not change total net worth for same-currency transfer,
     excluding fees.
 -   Does not count as income or expense.
--   A manual MVP transfer requires two distinct active accounts with
-    the same currency and a positive amount. Its transfer record and
-    posted event are linked to exactly two ledger movements: one
-    negative source movement and one positive destination movement.
-    These writes commit or roll back together.
+-   A manual transfer requires two distinct active accounts and positive
+    source and destination amounts. Its transfer record and posted event
+    are linked to exactly two ledger movements: one negative source
+    movement and one positive destination movement. These writes commit
+    or roll back together.
 -   Transfer events are excluded from income/expense activity and
-    aggregates. Same-currency transfers store equal source and
-    destination amounts; cross-currency transfers require a separate
-    explicit-rate workflow and are not part of this manual flow.
--   Cross-currency transfer records source amount, destination amount,
-    and applied rate.
+    aggregates. Same-currency transfers require equal amounts and store
+    no rate. For cross-currency transfers, the user enters both amounts
+    explicitly; the app performs no conversion or rounding. It stores the
+    exact reduced ratio of destination major units to source major units
+    as numerator and denominator text, avoiding floating-point loss.
 -   Any fee is recorded separately as an expense or fee event.
 
 ### Investment purchase

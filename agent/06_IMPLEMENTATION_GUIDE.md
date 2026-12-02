@@ -98,6 +98,13 @@ account. - Transfer changes both accounts and not income/expense. -
 Split amounts equal parent. - Failed transfer rolls back both sides. -
 Refund behavior matches documented policy.
 
+For cross-currency transfers, collect explicit source and destination
+amounts; do not convert or round either amount. Persist the exact reduced
+destination-major/source-major ratio as numerator and denominator text.
+Correct posted income or expense events through an atomic reversal and linked
+replacement, retaining the original event for audit. Transfer correction and
+standalone void workflows are out of MVP scope.
+
 ### Step 5 --- Categories, budgets, dashboard
 
 Implement: - Default localized categories. - Category management. -

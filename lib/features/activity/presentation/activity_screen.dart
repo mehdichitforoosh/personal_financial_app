@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/dates/app_calendar.dart';
 import '../../../core/dates/calendar_system.dart';
@@ -106,7 +107,11 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 }
                 return Column(
                   children: [
-                    ActivityTransactionList(transactions: allItems),
+                    ActivityTransactionList(
+                      transactions: allItems,
+                      onCorrect: (id) =>
+                          context.push('/transactions/$id/correct'),
+                    ),
                     if (_hasMore)
                       TextButton(
                         onPressed: _isLoadingMore ? null : _loadMore,

@@ -1,6 +1,7 @@
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/money/currency_precision.dart';
 import '../../../core/storage/database/database_helper.dart';
 import '../../../core/storage/database/tables/account_table.dart';
 import '../../../core/storage/database/tables/ledger_entry_table.dart';
@@ -42,10 +43,25 @@ class SqliteTransferRepository implements TransferRepository {
       final sourceCurrency = source[AccountTable.currencyCode] as String;
       final destinationCurrency =
           destination[AccountTable.currencyCode] as String;
-      if (sourceCurrency != destinationCurrency ||
-          sourceCurrency != transfer.currencyCode) {
+      final destinationAmount =
+          transfer.destinationAmountMinor ?? transfer.amountMinor;
+      final declaredDestinationCurrency =
+          transfer.destinationCurrencyCode ?? transfer.currencyCode;
+      if (sourceCurrency != transfer.currencyCode ||
+          destinationCurrency != declaredDestinationCurrency ||
+          (sourceCurrency == destinationCurrency &&
+              destinationAmount != transfer.amountMinor) ||
+          (sourceCurrency != destinationCurrency && destinationAmount <= 0)) {
         throw const TransferException(TransferFailure.currencyMismatch);
       }
+      final rate = sourceCurrency == destinationCurrency
+          ? null
+          : _deriveMajorUnitRate(
+              sourceAmountMinor: transfer.amountMinor,
+              sourceCurrencyCode: sourceCurrency,
+              destinationAmountMinor: destinationAmount,
+              destinationCurrencyCode: destinationCurrency,
+            );
 
       final timestamp = DateTime.now().toUtc().toIso8601String();
       final occurredAtUtc = transfer.occurredAt.toUtc().toIso8601String();
@@ -55,8 +71,12 @@ class SqliteTransferRepository implements TransferRepository {
         TransferTable.destinationAccountId: transfer.destinationAccountId,
         TransferTable.sourceAmountMinor: transfer.amountMinor,
         TransferTable.sourceCurrencyCode: sourceCurrency,
-        TransferTable.destinationAmountMinor: transfer.amountMinor,
+        TransferTable.destinationAmountMinor: destinationAmount,
         TransferTable.destinationCurrencyCode: destinationCurrency,
+        if (rate != null) ...{
+          TransferTable.exchangeRateNumerator: rate.$1.toString(),
+          TransferTable.exchangeRateDenominator: rate.$2.toString(),
+        },
         TransferTable.occurredAtUtc: occurredAtUtc,
         TransferTable.note: transfer.note,
         TransferTable.createdAt: timestamp,
@@ -94,12 +114,32 @@ class SqliteTransferRepository implements TransferRepository {
         LedgerEntryTable.transactionId: transfer.id,
         LedgerEntryTable.accountId: transfer.destinationAccountId,
         LedgerEntryTable.entryRole: 'transfer_destination',
-        LedgerEntryTable.amountMinorSigned: transfer.amountMinor,
+        LedgerEntryTable.amountMinorSigned: destinationAmount,
         LedgerEntryTable.currencyCode: destinationCurrency,
         LedgerEntryTable.effectiveAt: occurredAtUtc,
         LedgerEntryTable.createdAt: timestamp,
       }, conflictAlgorithm: ConflictAlgorithm.abort);
     });
+  }
+
+  (BigInt, BigInt) _deriveMajorUnitRate({
+    required int sourceAmountMinor,
+    required String sourceCurrencyCode,
+    required int destinationAmountMinor,
+    required String destinationCurrencyCode,
+  }) {
+    final sourceScale = BigInt.from(
+      10,
+    ).pow(minorUnitScaleFor(sourceCurrencyCode));
+    final destinationScale = BigInt.from(
+      10,
+    ).pow(minorUnitScaleFor(destinationCurrencyCode));
+    var numerator = BigInt.from(destinationAmountMinor) * sourceScale;
+    var denominator = BigInt.from(sourceAmountMinor) * destinationScale;
+    final divisor = numerator.gcd(denominator);
+    numerator ~/= divisor;
+    denominator ~/= divisor;
+    return (numerator, denominator);
   }
 
   Map<String, Object?>? _findAccount(

@@ -27,6 +27,7 @@ class TransferFormScreen extends ConsumerStatefulWidget {
 class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
+  final _destinationAmountController = TextEditingController();
   final _noteController = TextEditingController();
   String? _sourceAccountId;
   String? _destinationAccountId;
@@ -36,6 +37,7 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
   @override
   void dispose() {
     _amountController.dispose();
+    _destinationAmountController.dispose();
     _noteController.dispose();
     super.dispose();
   }
@@ -64,11 +66,7 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
   Widget _buildForm(AppStrings strings, List<Account> accounts) {
     final source = _selectedSource(accounts);
     final destinations = accounts
-        .where(
-          (account) =>
-              account.id != source.id &&
-              account.currencyCode == source.currencyCode,
-        )
+        .where((account) => account.id != source.id)
         .toList(growable: false);
     final destination = destinations.isEmpty
         ? null
@@ -76,7 +74,12 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
             (account) => account.id == _destinationAccountId,
             orElse: () => destinations.first,
           );
-    final scale = minorUnitScaleFor(source.currencyCode);
+    final sourceScale = minorUnitScaleFor(source.currencyCode);
+    final destinationScale = destination == null
+        ? 0
+        : minorUnitScaleFor(destination.currencyCode);
+    final isCrossCurrency =
+        destination != null && destination.currencyCode != source.currencyCode;
 
     return SafeArea(
       child: Form(
@@ -111,18 +114,39 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
             const SizedBox(height: 16),
             TransactionAmountField(
               controller: _amountController,
+              label: strings.sourceTransferAmount,
               currencyCode: source.currencyCode,
-              scale: scale,
+              scale: sourceScale,
               validator: (value) {
                 final amount = parseLocalizedAmountMinor(
                   value ?? '',
-                  scale: scale,
+                  scale: sourceScale,
                 );
                 return amount == null || amount <= 0
                     ? strings.validAmount
                     : null;
               },
             ),
+            if (isCrossCurrency) ...[
+              const SizedBox(height: 16),
+              TransactionAmountField(
+                controller: _destinationAmountController,
+                label: strings.destinationTransferAmount,
+                currencyCode: destination.currencyCode,
+                scale: destinationScale,
+                validator: (value) {
+                  final amount = parseLocalizedAmountMinor(
+                    value ?? '',
+                    scale: destinationScale,
+                  );
+                  return amount == null || amount <= 0
+                      ? strings.validAmount
+                      : null;
+                },
+              ),
+              const SizedBox(height: 8),
+              Text(strings.crossCurrencyTransferDisclosure),
+            ],
             const SizedBox(height: 16),
             InputDecorator(
               decoration: InputDecoration(
@@ -218,6 +242,14 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
       scale: minorUnitScaleFor(source.currencyCode),
     );
     if (amount == null) return;
+    final isCrossCurrency = source.currencyCode != destination.currencyCode;
+    final destinationAmount = isCrossCurrency
+        ? parseLocalizedAmountMinor(
+            _destinationAmountController.text,
+            scale: minorUnitScaleFor(destination.currencyCode),
+          )
+        : amount;
+    if (destinationAmount == null || destinationAmount <= 0) return;
 
     setState(() => _isSaving = true);
     try {
@@ -226,11 +258,14 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
         destinationAccountId: destination.id,
         amountMinor: amount,
         currencyCode: source.currencyCode,
+        destinationAmountMinor: destinationAmount,
+        destinationCurrencyCode: destination.currencyCode,
         occurredAt: _occurredAt,
         note: _noteController.text,
       );
       ref
         ..invalidate(accountsProvider)
+        ..invalidate(accountHistoryProvider)
         ..invalidate(recentTransactionsProvider)
         ..invalidate(transactionHistoryProvider)
         ..invalidate(filteredTransactionHistoryProvider);

@@ -21,6 +21,7 @@ import '../../features/portfolio/presentation/valuation_form_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/transactions/domain/transaction_kind.dart';
 import '../../features/transactions/presentation/transaction_form_screen.dart';
+import '../../features/transactions/presentation/transaction_correction_screen.dart';
 import '../../features/transfers/presentation/transfer_form_screen.dart';
 import '../navigation/main_navigation_shell.dart';
 
@@ -157,6 +158,12 @@ GoRouter createAppRouter() => GoRouter(
       path: '/categories/:categoryId/edit',
       builder: (context, state) =>
           CategoryFormScreen(categoryId: state.pathParameters['categoryId']!),
+    ),
+    GoRoute(
+      path: '/transactions/:transactionId/correct',
+      builder: (context, state) => TransactionCorrectionScreen(
+        transactionId: state.pathParameters['transactionId']!,
+      ),
     ),
     GoRoute(
       path: '/transactions/new',

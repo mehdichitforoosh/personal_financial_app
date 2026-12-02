@@ -5,6 +5,13 @@ import 'transaction_kind.dart';
 abstract interface class TransactionRepository {
   Future<void> create(FinancialTransaction transaction);
 
+  Future<FinancialTransaction?> getTransaction(String id);
+
+  Future<void> correct(
+    String originalTransactionId,
+    FinancialTransaction correction,
+  );
+
   Future<List<TransactionCategory>> getCategories(TransactionKind kind);
 
   Future<List<RecentTransaction>> getRecent({int limit = 5});

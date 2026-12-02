@@ -198,6 +198,58 @@ void main() {
     await checkNoTransferWrites();
   });
 
+  test('posts explicit cross-currency amounts and stores exact derived rate',
+      () async {
+    final usdAccountId = await createAccount(
+      name: 'USD source',
+      currencyCode: 'USD',
+      openingBalanceMinor: 250000,
+    );
+    final irrAccountId = await createAccount(
+      name: 'IRR destination',
+      currencyCode: 'IRR',
+      openingBalanceMinor: 1000,
+    );
+    await createTransfer(
+      sourceAccountId: usdAccountId,
+      destinationAccountId: irrAccountId,
+      amountMinor: 10000,
+      currencyCode: 'USD',
+      destinationAmountMinor: 4200000,
+      destinationCurrencyCode: 'IRR',
+      occurredAt: DateTime(2026, 12, 2),
+    );
+
+    final database = await databaseHelper.db;
+    final transfer = (await database.query(TransferTable.tableName)).single;
+    final ledger = await database.query(
+      LedgerEntryTable.tableName,
+      orderBy: '${LedgerEntryTable.accountId} ASC',
+    );
+    final accounts = await accountRepository.getAccounts();
+
+    expect(transfer[TransferTable.sourceAmountMinor], 10000);
+    expect(transfer[TransferTable.destinationAmountMinor], 4200000);
+    expect(transfer[TransferTable.sourceCurrencyCode], 'USD');
+    expect(transfer[TransferTable.destinationCurrencyCode], 'IRR');
+    expect(transfer[TransferTable.exchangeRateNumerator], '42000');
+    expect(transfer[TransferTable.exchangeRateDenominator], '1');
+    expect(
+      ledger.map((entry) => entry[LedgerEntryTable.amountMinorSigned]),
+      containsAll([-10000, 4200000]),
+    );
+    expect(
+      accounts.singleWhere((account) => account.id == usdAccountId)
+          .currentBalanceMinor,
+      240000,
+    );
+    expect(
+      accounts.singleWhere((account) => account.id == irrAccountId)
+          .currentBalanceMinor,
+      4201000,
+    );
+  });
+
   test('rejects missing source and destination accounts', () async {
     for (final ids in [
       ('missing-source', destinationAccountId),
