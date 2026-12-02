@@ -185,7 +185,7 @@ class AssetDetailScreen extends ConsumerWidget {
           ...asset.holdings.map(
             (holding) => ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text('${holding.quantityText} ${asset.quantityUnit}'),
+              title: Text('${holding.quantityTextFor(language)} ${asset.quantityUnit}'),
               subtitle: Text(
                 [
                   if (holding.acquisitionCostMinor != null)

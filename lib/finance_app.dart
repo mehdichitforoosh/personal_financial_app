@@ -19,8 +19,8 @@ class FinanceApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'My Finance',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: AppTheme.lightFor(preferences.languageCode),
+      darkTheme: AppTheme.darkFor(preferences.languageCode),
       themeMode: switch (preferences.theme) {
         AppThemePreference.system => ThemeMode.system,
         AppThemePreference.light => ThemeMode.light,

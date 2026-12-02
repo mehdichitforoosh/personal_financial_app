@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localizations/app_strings.dart';
 import '../../../../core/money/money_formatter.dart';
+import '../../../../core/utils/farsi_digits.dart';
 import '../../../transactions/domain/transaction_report.dart';
 import '../report_strings.dart';
 
@@ -85,7 +86,7 @@ class ReportExpensePieChart extends StatelessWidget {
               ),
             ),
             trailing: Text(
-              '${(expenses[index].amountMinor / total * 100).round()}%',
+              '${localizeNumber((expenses[index].amountMinor / total * 100).round(), languageCode)}${languageCode == 'fa' ? '٪' : '%'}',
               style: theme.textTheme.labelLarge,
             ),
           ),

@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/localizations/app_strings.dart';
+import '../../../../core/utils/farsi_digits.dart';
 import '../../../transactions/domain/transaction_report.dart';
 import '../report_strings.dart';
 
@@ -28,6 +29,8 @@ class ReportSavingsGauge extends StatelessWidget {
     final color = isDeficit
         ? theme.colorScheme.error
         : theme.colorScheme.primary;
+    final lang = strings.isPersian ? 'fa' : 'en';
+
     return Column(
       children: [
         SizedBox(
@@ -62,7 +65,7 @@ class ReportSavingsGauge extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '${isDeficit ? '−' : ''}${_localize(displayedRate, strings.isPersian)}%',
+                    '${isDeficit ? '−' : ''}${localizeNumber(displayedRate, lang)}${strings.isPersian ? '٪' : '%'}',
                     style: theme.textTheme.headlineSmall?.copyWith(
                       color: color,
                       fontWeight: FontWeight.w700,
@@ -86,16 +89,6 @@ class ReportSavingsGauge extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-
-  String _localize(int value, bool persian) {
-    final digits = value.toString();
-    if (!persian) return digits;
-    const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
-    return digits.replaceAllMapped(
-      RegExp(r'\d'),
-      (match) => persianDigits[int.parse(match[0]!)],
     );
   }
 }

@@ -1,3 +1,5 @@
+import '../../../core/utils/farsi_digits.dart';
+
 enum AssetClass {
   gold('gold'),
   shares('shares'),
@@ -70,6 +72,9 @@ class Holding {
     final point = digits.length - quantityScale;
     return '${digits.substring(0, point)}.${digits.substring(point)}';
   }
+
+  String quantityTextFor(String languageCode) =>
+      localizeNumber(quantityText, languageCode);
 }
 
 class AssetValuation {

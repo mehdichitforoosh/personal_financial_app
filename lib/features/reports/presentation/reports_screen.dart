@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/dates/app_calendar.dart';
 import '../../../core/dates/calendar_system.dart';
 import '../../../core/localizations/app_strings.dart';
+import '../../../core/utils/farsi_digits.dart';
 import '../../dashboard/presentation/widgets/dashboard_error_state.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../../transactions/domain/transaction_report.dart';
@@ -171,7 +172,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           child: ListTile(
             leading: const Icon(EneftyIcons.receipt_item_outline),
             title: Text(strings.reportTransactionCount),
-            trailing: Text(totals.transactionCount.toString()),
+            trailing: Text(localizeNumber(totals.transactionCount, languageCode)),
           ),
         ),
         _ReportSectionCard(

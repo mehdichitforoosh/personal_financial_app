@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   const AppTheme._();
@@ -9,7 +10,8 @@ class AppTheme {
   static const Color accentBlue = Color(0xFF2563EB);
   static const Color accentGreen = Color(0xFF10B981);
 
-  static ThemeData get light {
+  static ThemeData get light => lightFor('en');
+  static ThemeData lightFor(String languageCode) {
     final scheme = ColorScheme.fromSeed(
       seedColor: primaryNavy,
       primary: primaryNavy,
@@ -17,7 +19,7 @@ class AppTheme {
       tertiary: accentGreen,
       brightness: Brightness.light,
     );
-    return ThemeData(
+    final baseTheme = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: const Color(0xFFF4F6F9),
@@ -52,9 +54,13 @@ class AppTheme {
         ),
       ),
     );
+    return languageCode == 'fa'
+        ? baseTheme.copyWith(textTheme: GoogleFonts.vazirmatnTextTheme(baseTheme.textTheme))
+        : baseTheme;
   }
 
-  static ThemeData get dark {
+  static ThemeData get dark => darkFor('en');
+  static ThemeData darkFor(String languageCode) {
     final scheme = ColorScheme.fromSeed(
       seedColor: const Color(0xFF38BDF8),
       primary: const Color(0xFF38BDF8),
@@ -62,7 +68,7 @@ class AppTheme {
       tertiary: const Color(0xFF34D399),
       brightness: Brightness.dark,
     );
-    return ThemeData(
+    final baseTheme = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: const Color(0xFF0B132B),
@@ -93,5 +99,8 @@ class AppTheme {
         ),
       ),
     );
+    return languageCode == 'fa'
+        ? baseTheme.copyWith(textTheme: GoogleFonts.vazirmatnTextTheme(baseTheme.textTheme))
+        : baseTheme;
   }
 }

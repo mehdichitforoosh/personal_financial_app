@@ -57,10 +57,13 @@ class MoneyFormatter {
     if (languageCode != 'fa') {
       return value;
     }
-    return value.replaceAllMapped(
-      RegExp(r'\d'),
-      (match) => String.fromCharCode(match.group(0)!.codeUnitAt(0) + 0x06C0),
-    );
+    const englishDigits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const persianDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+    var result = value;
+    for (var i = 0; i < 10; i++) {
+      result = result.replaceAll(englishDigits[i], persianDigits[i]);
+    }
+    return result;
   }
 
   static String _formatBigInteger(

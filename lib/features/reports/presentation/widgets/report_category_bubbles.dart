@@ -3,6 +3,7 @@ import 'package:enefty_icons/enefty_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/money/money_formatter.dart';
+import '../../../../core/utils/farsi_digits.dart';
 import '../../../transactions/domain/transaction_report.dart';
 
 class ReportCategoryBubbles extends StatelessWidget {
@@ -205,7 +206,8 @@ class _CategoryBubbleItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final percentage = ((expense.amountMinor / totalMinor) * 100).toStringAsFixed(1);
+    final rawPercentage = ((expense.amountMinor / totalMinor) * 100).toStringAsFixed(1);
+    final percentage = localizeNumber(rawPercentage, languageCode);
     final size = max(100.0, min(140.0, 90.0 + (expense.amountMinor / totalMinor) * 60.0));
 
     return Container(
@@ -255,7 +257,7 @@ class _CategoryBubbleItem extends StatelessWidget {
               ),
             ),
             Text(
-              '$percentage%',
+              '$percentage${languageCode == 'fa' ? '٪' : '%'}',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: size * 0.14,
