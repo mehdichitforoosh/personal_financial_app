@@ -297,6 +297,8 @@ class AppStrings {
   String get budgetMonth => isPersian ? 'ماه میلادی' : 'Gregorian month';
   String get totalLimit =>
       isPersian ? 'سقف کل (اختیاری)' : 'Overall cap (optional)';
+  String get budgetOverspent =>
+      isPersian ? 'فراتر از بودجه' : 'Over budget';
   String get categoryLimits => isPersian ? 'سقف دسته‌بندی‌ها' : 'Category caps';
   String get addCategoryLimit =>
       isPersian ? 'افزودن سقف دسته‌بندی' : 'Add category cap';

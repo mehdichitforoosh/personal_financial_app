@@ -21,7 +21,9 @@ class DashboardBudgetProgress extends ConsumerWidget {
       children: [
         Text(
           strings.monthlyBudgetProgress,
-          style: Theme.of(context).textTheme.titleLarge,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
         ),
         const SizedBox(height: 12),
         budgets.when(
@@ -84,28 +86,71 @@ class _BudgetProgressCard extends StatelessWidget {
     final ratio = cap == null || cap <= 0
         ? null
         : (actual / cap).clamp(0.0, 1.0);
+
+    final isOver = cap != null && actual > cap;
+    final progressColor = isOver
+        ? const Color(0xFFEF4444)
+        : (ratio != null && ratio > 0.85
+            ? const Color(0xFFF59E0B)
+            : const Color(0xFF10B981));
+
     return Card(
+      elevation: 0,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              '${strings.currencyName(budget.currencyCode)} (${budget.currencyCode})',
-              style: Theme.of(context).textTheme.titleMedium,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${strings.currencyName(budget.currencyCode)} (${budget.currencyCode})',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                if (cap != null)
+                  Text(
+                    isOver
+                        ? strings.budgetOverspent
+                        : '${strings.remaining}: ${_money(cap - actual, budget.currencyCode, language)}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: progressColor,
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 8),
-            Text(
-              '${strings.spent}: ${_money(actual, budget.currencyCode, language)}'
-              '${cap == null ? ' · ${strings.uncapped}' : ' · ${strings.totalLimit}: ${_money(cap, budget.currencyCode, language)}'}',
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${strings.spent}: ${_money(actual, budget.currencyCode, language)}',
+                  style: const TextStyle(fontSize: 13),
+                ),
+                if (cap != null)
+                  Text(
+                    '${strings.totalLimit}: ${_money(cap, budget.currencyCode, language)}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(context).textTheme.bodySmall?.color,
+                    ),
+                  ),
+              ],
             ),
             if (ratio != null) ...[
               const SizedBox(height: 8),
-              LinearProgressIndicator(value: ratio),
-              const SizedBox(height: 4),
-              Text(
-                '${strings.remaining}: ${_money(cap! - actual, budget.currencyCode, language)}',
-                style: Theme.of(context).textTheme.bodySmall,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: ratio,
+                  minHeight: 6,
+                  backgroundColor: progressColor.withValues(alpha: 0.15),
+                  valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+                ),
               ),
             ],
             for (final category in budget.categoryActuals)
@@ -114,10 +159,10 @@ class _BudgetProgressCard extends StatelessWidget {
                 currencyCode: budget.currencyCode,
                 languageCode: language,
               ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               strings.monthlyBudgetCurrencyDisclosure(budget.currencyCode),
-              style: Theme.of(context).textTheme.bodySmall,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
             ),
           ],
         ),
@@ -148,23 +193,64 @@ class _CategoryProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final cap = category.limitMinor;
+    final actual = category.actualMinor;
     final ratio = cap == null || cap <= 0
         ? null
-        : (category.actualMinor / cap).clamp(0.0, 1.0);
+        : (actual / cap).clamp(0.0, 1.0);
+    final isOver = cap != null && actual > cap;
+    final progressColor = isOver
+        ? const Color(0xFFEF4444)
+        : (ratio != null && ratio > 0.85
+            ? const Color(0xFFF59E0B)
+            : const Color(0xFF10B981));
+
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(category.nameFor(languageCode)),
-          Text(
-            '${strings.spent}: ${_money(category.actualMinor)}'
-            '${cap == null ? ' · ${strings.uncapped}' : ' · ${strings.remaining}: ${_money(cap - category.actualMinor)}'}',
-            style: Theme.of(context).textTheme.bodySmall,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                category.nameFor(languageCode),
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              ),
+              Text(
+                '${strings.spent}: ${_money(actual)}',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
           ),
-          if (ratio != null) ...[
+          if (cap != null) ...[
             const SizedBox(height: 4),
-            LinearProgressIndicator(value: ratio),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  isOver ? strings.budgetOverspent : '${strings.remaining}: ${_money(cap - actual)}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: progressColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  '${strings.totalLimit}: ${_money(cap)}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: ratio,
+                minHeight: 5,
+                backgroundColor: progressColor.withValues(alpha: 0.15),
+                valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+              ),
+            ),
           ],
         ],
       ),
@@ -172,8 +258,8 @@ class _CategoryProgress extends StatelessWidget {
   }
 
   String _money(int amount) => MoneyFormatter.format(
-    amountMinor: amount,
-    currencyCode: currencyCode,
-    languageCode: languageCode,
-  );
+        amountMinor: amount,
+        currencyCode: currencyCode,
+        languageCode: languageCode,
+      );
 }
