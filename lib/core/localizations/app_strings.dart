@@ -101,6 +101,10 @@ class AppStrings {
       : 'Transfer currencies and amounts do not match the selected accounts.';
   String get recentTransactions =>
       isPersian ? 'تراکنش‌های اخیر' : 'Recent transactions';
+  String get viewAll => isPersian ? 'مشاهده همه' : 'View All';
+  String get thisMonth => isPersian ? 'این ماه' : 'this month';
+  String get notifications => isPersian ? 'اعلان‌ها' : 'Notifications';
+  String get balance => isPersian ? 'موجودی کل' : 'Balance';
   String get monthlyCashFlow => isPersian
       ? 'درآمد و هزینه این ماه تا امروز'
       : 'Income and expenses month to date';

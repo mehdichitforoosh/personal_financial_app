@@ -11,10 +11,13 @@ class DashboardQuickAddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    return FloatingActionButton.extended(
-      onPressed: () => _showActions(context),
-      icon: const Icon(EneftyIcons.add_outline),
-      label: Text(strings.addTransaction),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 76),
+      child: FloatingActionButton.extended(
+        onPressed: () => _showActions(context),
+        icon: const Icon(EneftyIcons.add_outline),
+        label: Text(strings.addTransaction),
+      ),
     );
   }
 

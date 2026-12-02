@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localizations/app_strings.dart';
 import '../../../accounts/domain/account.dart';
-import '../../../accounts/presentation/widgets/account_balance_card.dart';
 import 'dashboard_empty_state.dart';
+import 'dashboard_hero_card.dart';
 
 class DashboardAccountsSection extends StatelessWidget {
   const DashboardAccountsSection({required this.accounts, super.key});
@@ -20,10 +20,6 @@ class DashboardAccountsSection extends StatelessWidget {
       );
     }
 
-    return Column(
-      children: [
-        for (final account in accounts) AccountBalanceCard(account: account),
-      ],
-    );
+    return DashboardHeroCard(accounts: accounts);
   }
 }

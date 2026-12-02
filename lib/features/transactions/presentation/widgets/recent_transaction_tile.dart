@@ -27,25 +27,33 @@ class RecentTransactionTile extends ConsumerWidget {
         ref.watch(appPreferencesProvider).asData?.value.calendarSystem ??
         CalendarSystem.shamsi;
     final isIncome = transaction.kind == TransactionKind.income;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final strings = AppStrings.of(context);
     final amount = MoneyFormatter.format(
       amountMinor: transaction.amountMinor,
       currencyCode: transaction.currencyCode,
       languageCode: languageCode,
     );
+
+    final incomeColor = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+    final expenseColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+    final textColor = isIncome ? incomeColor : expenseColor;
+
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-      leading: CircleAvatar(
-        backgroundColor: isIncome
-            ? Theme.of(context).colorScheme.primaryContainer
-            : Theme.of(context).colorScheme.errorContainer,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: (isIncome ? incomeColor : expenseColor).withValues(alpha: 0.12),
+          shape: BoxShape.circle,
+        ),
         child: Icon(
           isIncome
               ? EneftyIcons.money_recive_outline
               : EneftyIcons.money_send_outline,
-          color: isIncome
-              ? Theme.of(context).colorScheme.primary
-              : Theme.of(context).colorScheme.error,
+          color: textColor,
+          size: 20,
         ),
       ),
       title: Text(
@@ -54,20 +62,30 @@ class RecentTransactionTile extends ConsumerWidget {
             : transaction.categoryNameFor(languageCode),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 15,
+        ),
       ),
-      subtitle: Text(
-        '${transaction.accountName} · ${formatAppDate(transaction.occurredAt, languageCode: languageCode, calendarSystem: calendarSystem)}',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Text(
+          '${transaction.accountName} · ${formatAppDate(transaction.occurredAt, languageCode: languageCode, calendarSystem: calendarSystem)}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            color: Theme.of(context).textTheme.bodySmall?.color,
+          ),
+        ),
       ),
       trailing: onCorrect == null
           ? Text(
               '${isIncome ? '+' : '−'}$amount',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: isIncome
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context).colorScheme.error,
+              style: TextStyle(
+                color: textColor,
                 fontWeight: FontWeight.w700,
+                fontSize: 15,
               ),
             )
           : Row(
@@ -75,17 +93,17 @@ class RecentTransactionTile extends ConsumerWidget {
               children: [
                 Text(
                   '${isIncome ? '+' : '−'}$amount',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: isIncome
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.error,
+                  style: TextStyle(
+                    color: textColor,
                     fontWeight: FontWeight.w700,
+                    fontSize: 15,
                   ),
                 ),
+                const SizedBox(width: 4),
                 IconButton(
                   onPressed: onCorrect,
                   tooltip: strings.correctTransaction,
-                  icon: const Icon(EneftyIcons.edit_2_outline),
+                  icon: const Icon(EneftyIcons.edit_2_outline, size: 18),
                 ),
               ],
             ),

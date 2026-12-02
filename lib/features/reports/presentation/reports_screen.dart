@@ -11,6 +11,7 @@ import '../../transactions/domain/transaction_report.dart';
 import '../providers/report_providers.dart';
 import 'report_strings.dart';
 import 'widgets/report_cash_flow_chart.dart';
+import 'widgets/report_category_bubbles.dart';
 import 'widgets/report_expense_pie_chart.dart';
 import 'widgets/report_metric_cards.dart';
 import 'widgets/report_savings_gauge.dart';
@@ -187,6 +188,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           ),
         ),
         const SizedBox(height: 12),
+        if (expenses.isNotEmpty) ...[
+          ReportCategoryBubbles(
+            expenses: expenses,
+            currencyCode: currencyCode,
+            languageCode: languageCode,
+          ),
+          const SizedBox(height: 16),
+        ],
         _ReportSectionCard(
           title: strings.reportCashFlow,
           child: ReportCashFlowChart(
