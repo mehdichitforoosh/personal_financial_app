@@ -269,6 +269,7 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
         ..invalidate(recentTransactionsProvider)
         ..invalidate(transactionHistoryProvider)
         ..invalidate(filteredTransactionHistoryProvider);
+      ref.invalidate(dashboardReportProvider);
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,

@@ -1,6 +1,7 @@
 import 'financial_transaction.dart';
 import 'transaction_category.dart';
 import 'transaction_kind.dart';
+import 'transaction_report.dart';
 
 abstract interface class TransactionRepository {
   Future<void> create(FinancialTransaction transaction);
@@ -25,4 +26,6 @@ abstract interface class TransactionRepository {
   Future<List<MonthlyTransactionTotals>> getMonthlyCashFlow({
     required DateTime now,
   });
+
+  Future<TransactionReport> getReport(TransactionReportQuery query);
 }

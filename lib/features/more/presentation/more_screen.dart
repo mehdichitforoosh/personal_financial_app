@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:enefty_icons/enefty_icons.dart';
 
 import '../../../core/localizations/app_strings.dart';
+import '../../reports/presentation/report_strings.dart';
 import 'widgets/more_menu_section.dart';
 import 'widgets/more_menu_tile.dart';
 
@@ -39,6 +40,13 @@ class MoreScreen extends StatelessWidget {
           MoreMenuSection(
             title: strings.planningAndWealth,
             children: [
+              MoreMenuTile(
+                icon: EneftyIcons.chart_2_outline,
+                title: strings.reports,
+                subtitle: strings.reportsDescription,
+                onTap: () => context.push('/reports'),
+                availabilityLabel: strings.reports,
+              ),
               MoreMenuTile(
                 icon: EneftyIcons.chart_2_outline,
                 title: strings.budgets,

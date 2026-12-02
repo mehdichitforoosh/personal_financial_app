@@ -22,6 +22,7 @@ import 'package:personal_financial_app/features/transactions/domain/financial_tr
 import 'package:personal_financial_app/features/transactions/domain/transaction_category.dart';
 import 'package:personal_financial_app/features/transactions/domain/transaction_kind.dart';
 import 'package:personal_financial_app/features/transactions/domain/transaction_repository.dart';
+import 'package:personal_financial_app/features/transactions/domain/transaction_report.dart';
 import 'package:personal_financial_app/features/transactions/presentation/transaction_form_screen.dart';
 import 'package:personal_financial_app/features/transactions/providers/transaction_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,6 +85,13 @@ void main() {
             (ref) async => <RecentTransaction>[],
           ),
           monthlyCashFlowProvider.overrideWith((ref) async => []),
+          dashboardReportProvider.overrideWith(
+            (ref) async => const TransactionReport(
+              totals: [],
+              periods: [],
+              expensesByCategory: [],
+            ),
+          ),
           currentMonthBudgetsProvider.overrideWith((ref) async => []),
           settingsRepositoryProvider.overrideWithValue(
             _FakeSettingsRepository(),
@@ -136,6 +144,13 @@ void main() {
             (ref) async => <RecentTransaction>[],
           ),
           monthlyCashFlowProvider.overrideWith((ref) async => []),
+          dashboardReportProvider.overrideWith(
+            (ref) async => const TransactionReport(
+              totals: [],
+              periods: [],
+              expensesByCategory: [],
+            ),
+          ),
           currentMonthBudgetsProvider.overrideWith((ref) async => []),
           settingsRepositoryProvider.overrideWithValue(
             _FakeSettingsRepository(),
@@ -165,6 +180,13 @@ void main() {
             (ref) async => <RecentTransaction>[],
           ),
           monthlyCashFlowProvider.overrideWith((ref) async => []),
+          dashboardReportProvider.overrideWith(
+            (ref) async => const TransactionReport(
+              totals: [],
+              periods: [],
+              expensesByCategory: [],
+            ),
+          ),
           currentMonthBudgetsProvider.overrideWith((ref) async => []),
           settingsRepositoryProvider.overrideWithValue(
             _FakeSettingsRepository(),
@@ -224,6 +246,13 @@ void main() {
             (ref) async => <RecentTransaction>[],
           ),
           monthlyCashFlowProvider.overrideWith((ref) async => []),
+          dashboardReportProvider.overrideWith(
+            (ref) async => const TransactionReport(
+              totals: [],
+              periods: [],
+              expensesByCategory: [],
+            ),
+          ),
           currentMonthBudgetsProvider.overrideWith((ref) async => []),
           transactionHistoryProvider.overrideWith(
             (ref) async => <RecentTransaction>[],
@@ -268,6 +297,25 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('پشتیبان‌گیری'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('گزارش‌ها'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('گزارش‌ها'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('گزارش‌ها'));
+    await tester.pumpAndSettle();
+    expect(find.text('گزارش‌ها'), findsOneWidget);
+    expect(find.text('روزانه'), findsOneWidget);
+    expect(find.text('دلخواه'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('روند جریان نقدی'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('نرخ پس‌انداز'), findsWidgets);
+    expect(find.text('ترکیب هزینه‌ها'), findsOneWidget);
   });
 
   testWidgets('split expense form collects allocations and validates total', (
@@ -630,6 +678,36 @@ class _TransactionCategoriesRepository implements TransactionRepository {
   Future<List<MonthlyTransactionTotals>> getMonthlyCashFlow({
     required DateTime now,
   }) async => [];
+
+  @override
+  Future<TransactionReport> getReport(TransactionReportQuery query) async =>
+      TransactionReport(
+        totals: const [
+          ReportCurrencyTotals(
+            currencyCode: 'IRR',
+            incomeMinor: 1200,
+            expenseMinor: 300,
+            transactionCount: 2,
+          ),
+        ],
+        periods: [
+          ReportPeriodTotals(
+            periodStart: query.startDate,
+            currencyCode: 'IRR',
+            incomeMinor: 1200,
+            expenseMinor: 300,
+          ),
+        ],
+        expensesByCategory: const [
+          ReportCategoryExpense(
+            categoryId: 'expense_food',
+            categoryNameFa: 'خوراک',
+            categoryNameEn: 'Food',
+            currencyCode: 'IRR',
+            amountMinor: 300,
+          ),
+        ],
+      );
 
   @override
   Future<List<RecentTransaction>> getRecent({int limit = 5}) async => [];

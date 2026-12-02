@@ -11,6 +11,7 @@ import 'package:personal_financial_app/features/dashboard/presentation/widgets/d
 import 'package:personal_financial_app/features/dashboard/presentation/widgets/dashboard_monthly_summary.dart';
 import 'package:personal_financial_app/features/dashboard/providers/dashboard_providers.dart';
 import 'package:personal_financial_app/features/transactions/domain/financial_transaction.dart';
+import 'package:personal_financial_app/features/transactions/domain/transaction_report.dart';
 import 'package:personal_financial_app/features/budgets/providers/budget_providers.dart';
 
 void main() {
@@ -37,8 +38,11 @@ void main() {
     expect(find.text('Income and expenses month to date'), findsOneWidget);
     expect(find.text('Month to date'), findsOneWidget);
     expect(find.text('Iranian rial (IRR)'), findsOneWidget);
-    expect(find.text('US dollar (USD)'), findsOneWidget);
     expect(find.textContaining('1,200 IRR'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('US dollar (USD)').last);
+    await tester.pumpAndSettle();
     expect(find.textContaining('5.00 USD'), findsOneWidget);
     expect(
       find.text(
@@ -95,7 +99,7 @@ void main() {
 
     expect(find.text('درآمد و هزینه این ماه تا امروز'), findsOneWidget);
     expect(find.text('از ابتدای ماه تا امروز'), findsOneWidget);
-    expect(find.textContaining('۱٬۲۳۴ ریال'), findsOneWidget);
+    expect(find.textContaining('۱٬۲۳۴ ریال'), findsWidgets);
     expect(find.textContaining('هیچ تبدیل ارزی انجام نمی‌شود'), findsOneWidget);
   });
 
@@ -173,6 +177,34 @@ void main() {
   });
 }
 
+TransactionReport _reportFromMonthlyTotals(
+  List<MonthlyTransactionTotals> items,
+) {
+  final today = DateTime.now();
+  final date = DateTime(today.year, today.month, today.day);
+  return TransactionReport(
+    totals: [
+      for (final item in items)
+        ReportCurrencyTotals(
+          currencyCode: item.currencyCode,
+          incomeMinor: item.incomeMinor,
+          expenseMinor: item.expenseMinor,
+          transactionCount: 0,
+        ),
+    ],
+    periods: [
+      for (final item in items)
+        ReportPeriodTotals(
+          periodStart: date,
+          currencyCode: item.currencyCode,
+          incomeMinor: item.incomeMinor,
+          expenseMinor: item.expenseMinor,
+        ),
+    ],
+    expensesByCategory: const [],
+  );
+}
+
 MonthlyBudget _budget({
   required String id,
   required String currencyCode,
@@ -206,7 +238,10 @@ Future<void> _pump(
   final router = GoRouter(
     initialLocation: '/',
     routes: [
-      GoRoute(path: '/', builder: (context, state) => screen),
+      GoRoute(
+        path: '/',
+        builder: (context, state) => SingleChildScrollView(child: screen),
+      ),
       GoRoute(
         path: '/budgets',
         builder: (context, state) =>
@@ -218,7 +253,9 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         if (loadCashFlow != null)
-          monthlyCashFlowProvider.overrideWith((ref) => loadCashFlow()),
+          dashboardReportProvider.overrideWith(
+            (ref) => loadCashFlow().then(_reportFromMonthlyTotals),
+          ),
         if (loadBudgets != null)
           currentMonthBudgetsProvider.overrideWith((ref) => loadBudgets()),
       ],

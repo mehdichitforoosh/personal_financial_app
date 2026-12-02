@@ -8,6 +8,7 @@ import 'package:personal_financial_app/features/accounts/data/sqlite_account_rep
 import 'package:personal_financial_app/features/accounts/domain/account.dart';
 import 'package:personal_financial_app/features/accounts/domain/create_account.dart';
 import 'package:personal_financial_app/features/transactions/data/sqlite_transaction_repository.dart';
+import 'package:personal_financial_app/features/transactions/domain/transaction_report.dart';
 import 'package:personal_financial_app/features/transfers/data/sqlite_transfer_repository.dart';
 import 'package:personal_financial_app/features/transfers/domain/create_transfer.dart';
 import 'package:personal_financial_app/features/transfers/domain/transfer.dart';
@@ -141,6 +142,14 @@ void main() {
         5500,
       );
       expect(await transactionRepository.getRecent(), isEmpty);
+      final report = await transactionRepository.getReport(
+        TransactionReportQuery(
+          startDate: DateTime(2026, 12, 2),
+          endDate: DateTime(2026, 12, 2),
+          granularity: ReportGranularity.daily,
+        ),
+      );
+      expect(report.totals, isEmpty);
     },
   );
 
@@ -198,57 +207,61 @@ void main() {
     await checkNoTransferWrites();
   });
 
-  test('posts explicit cross-currency amounts and stores exact derived rate',
-      () async {
-    final usdAccountId = await createAccount(
-      name: 'USD source',
-      currencyCode: 'USD',
-      openingBalanceMinor: 250000,
-    );
-    final irrAccountId = await createAccount(
-      name: 'IRR destination',
-      currencyCode: 'IRR',
-      openingBalanceMinor: 1000,
-    );
-    await createTransfer(
-      sourceAccountId: usdAccountId,
-      destinationAccountId: irrAccountId,
-      amountMinor: 10000,
-      currencyCode: 'USD',
-      destinationAmountMinor: 4200000,
-      destinationCurrencyCode: 'IRR',
-      occurredAt: DateTime(2026, 12, 2),
-    );
+  test(
+    'posts explicit cross-currency amounts and stores exact derived rate',
+    () async {
+      final usdAccountId = await createAccount(
+        name: 'USD source',
+        currencyCode: 'USD',
+        openingBalanceMinor: 250000,
+      );
+      final irrAccountId = await createAccount(
+        name: 'IRR destination',
+        currencyCode: 'IRR',
+        openingBalanceMinor: 1000,
+      );
+      await createTransfer(
+        sourceAccountId: usdAccountId,
+        destinationAccountId: irrAccountId,
+        amountMinor: 10000,
+        currencyCode: 'USD',
+        destinationAmountMinor: 4200000,
+        destinationCurrencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 2),
+      );
 
-    final database = await databaseHelper.db;
-    final transfer = (await database.query(TransferTable.tableName)).single;
-    final ledger = await database.query(
-      LedgerEntryTable.tableName,
-      orderBy: '${LedgerEntryTable.accountId} ASC',
-    );
-    final accounts = await accountRepository.getAccounts();
+      final database = await databaseHelper.db;
+      final transfer = (await database.query(TransferTable.tableName)).single;
+      final ledger = await database.query(
+        LedgerEntryTable.tableName,
+        orderBy: '${LedgerEntryTable.accountId} ASC',
+      );
+      final accounts = await accountRepository.getAccounts();
 
-    expect(transfer[TransferTable.sourceAmountMinor], 10000);
-    expect(transfer[TransferTable.destinationAmountMinor], 4200000);
-    expect(transfer[TransferTable.sourceCurrencyCode], 'USD');
-    expect(transfer[TransferTable.destinationCurrencyCode], 'IRR');
-    expect(transfer[TransferTable.exchangeRateNumerator], '42000');
-    expect(transfer[TransferTable.exchangeRateDenominator], '1');
-    expect(
-      ledger.map((entry) => entry[LedgerEntryTable.amountMinorSigned]),
-      containsAll([-10000, 4200000]),
-    );
-    expect(
-      accounts.singleWhere((account) => account.id == usdAccountId)
-          .currentBalanceMinor,
-      240000,
-    );
-    expect(
-      accounts.singleWhere((account) => account.id == irrAccountId)
-          .currentBalanceMinor,
-      4201000,
-    );
-  });
+      expect(transfer[TransferTable.sourceAmountMinor], 10000);
+      expect(transfer[TransferTable.destinationAmountMinor], 4200000);
+      expect(transfer[TransferTable.sourceCurrencyCode], 'USD');
+      expect(transfer[TransferTable.destinationCurrencyCode], 'IRR');
+      expect(transfer[TransferTable.exchangeRateNumerator], '42000');
+      expect(transfer[TransferTable.exchangeRateDenominator], '1');
+      expect(
+        ledger.map((entry) => entry[LedgerEntryTable.amountMinorSigned]),
+        containsAll([-10000, 4200000]),
+      );
+      expect(
+        accounts
+            .singleWhere((account) => account.id == usdAccountId)
+            .currentBalanceMinor,
+        240000,
+      );
+      expect(
+        accounts
+            .singleWhere((account) => account.id == irrAccountId)
+            .currentBalanceMinor,
+        4201000,
+      );
+    },
+  );
 
   test('rejects missing source and destination accounts', () async {
     for (final ids in [

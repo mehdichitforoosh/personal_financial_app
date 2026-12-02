@@ -18,6 +18,7 @@ import '../../features/portfolio/presentation/holding_form_screen.dart';
 import '../../features/portfolio/presentation/net_worth_screen.dart';
 import '../../features/portfolio/presentation/portfolio_screen.dart';
 import '../../features/portfolio/presentation/valuation_form_screen.dart';
+import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/transactions/domain/transaction_kind.dart';
 import '../../features/transactions/presentation/transaction_form_screen.dart';
@@ -86,6 +87,10 @@ GoRouter createAppRouter() => GoRouter(
               AccountFormScreen(accountId: state.pathParameters['accountId']!),
         ),
       ],
+    ),
+    GoRoute(
+      path: '/reports',
+      builder: (context, state) => const ReportsScreen(),
     ),
     GoRoute(
       path: '/settings',

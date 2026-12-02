@@ -13,6 +13,7 @@ import 'package:personal_financial_app/features/transactions/domain/create_finan
 import 'package:personal_financial_app/features/transactions/domain/create_split_expense.dart';
 import 'package:personal_financial_app/features/transactions/domain/financial_transaction.dart';
 import 'package:personal_financial_app/features/transactions/domain/transaction_kind.dart';
+import 'package:personal_financial_app/features/transactions/domain/transaction_report.dart';
 
 void main() {
   final databaseHelper = DatabaseHelper.instance;
@@ -69,6 +70,129 @@ void main() {
       expect(recent, hasLength(2));
       expect(recent.first.kind, TransactionKind.income);
       expect(recent.last.kind, TransactionKind.expense);
+    },
+  );
+
+  test(
+    'report keeps currencies separate and attributes split expenses',
+    () async {
+      final createTransaction = CreateFinancialTransaction(
+        transactionRepository,
+      );
+      final createSplit = CreateSplitExpense(createTransaction);
+      await createTransaction(
+        kind: TransactionKind.income,
+        accountId: accountId,
+        categoryId: 'income_salary',
+        amountMinor: 12000,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 1, 10),
+      );
+      await createSplit(
+        accountId: accountId,
+        amountMinor: 9000,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 3, 10),
+        splits: const [
+          TransactionSplit(categoryId: 'expense_food', amountMinor: 5000),
+          TransactionSplit(categoryId: 'expense_transport', amountMinor: 4000),
+        ],
+      );
+      await createTransaction(
+        kind: TransactionKind.expense,
+        accountId: accountId,
+        categoryId: 'expense_food',
+        amountMinor: 7000,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 11, 30, 23, 59),
+      );
+      await CreateAccount(accountRepository)(
+        name: 'Dollar account',
+        type: AccountType.bank,
+        currencyCode: 'USD',
+        openingBalanceMinor: 0,
+        openingBalanceDate: DateTime(2026, 12, 1),
+      );
+      final usdAccount = (await accountRepository.getAccounts()).singleWhere(
+        (account) => account.currencyCode == 'USD',
+      );
+      await createTransaction(
+        kind: TransactionKind.income,
+        accountId: usdAccount.id,
+        categoryId: 'income_salary',
+        amountMinor: 200,
+        currencyCode: 'USD',
+        occurredAt: DateTime(2026, 12, 1, 12),
+      );
+
+      final report = await transactionRepository.getReport(
+        TransactionReportQuery(
+          startDate: DateTime(2026, 12, 1),
+          endDate: DateTime(2026, 12, 3),
+          granularity: ReportGranularity.daily,
+        ),
+      );
+
+      expect(report.currencyCodes, ['IRR', 'USD']);
+      final totals = report.totalsFor('IRR')!;
+      expect(totals.incomeMinor, 12000);
+      expect(totals.expenseMinor, 9000);
+      expect(totals.transactionCount, 2);
+      expect(report.periodsFor('IRR'), hasLength(3));
+      expect(report.periodsFor('IRR').last.incomeMinor, 0);
+      expect(report.totalsFor('USD')!.incomeMinor, 200);
+      expect(report.totalsFor('USD')!.expenseMinor, 0);
+      expect(
+        report.expensesFor('IRR').map((expense) => expense.categoryId),
+        containsAll(['expense_food', 'expense_transport']),
+      );
+      expect(
+        report.expensesFor('IRR').map((expense) => expense.amountMinor),
+        containsAll([5000, 4000]),
+      );
+      final weeklyReport = await transactionRepository.getReport(
+        TransactionReportQuery(
+          startDate: DateTime(2026, 12, 1),
+          endDate: DateTime(2026, 12, 3),
+          granularity: ReportGranularity.weekly,
+        ),
+      );
+      expect(weeklyReport.periodsFor('IRR'), hasLength(1));
+      expect(
+        weeklyReport.periodsFor('IRR').single.periodStart,
+        DateTime(2026, 11, 30),
+      );
+      final monthlyReport = await transactionRepository.getReport(
+        TransactionReportQuery(
+          startDate: DateTime(2026, 12, 1),
+          endDate: DateTime(2026, 12, 3),
+          granularity: ReportGranularity.monthly,
+        ),
+      );
+      expect(monthlyReport.periodsFor('IRR'), hasLength(1));
+      expect(
+        monthlyReport.periodsFor('IRR').single.periodStart,
+        DateTime(2026, 12),
+      );
+      final yearlyReport = await transactionRepository.getReport(
+        TransactionReportQuery(
+          startDate: DateTime(2026, 12, 1),
+          endDate: DateTime(2026, 12, 3),
+          granularity: ReportGranularity.yearly,
+        ),
+      );
+      expect(yearlyReport.periodsFor('IRR'), hasLength(1));
+      expect(yearlyReport.periodsFor('IRR').single.periodStart, DateTime(2026));
+      await expectLater(
+        transactionRepository.getReport(
+          TransactionReportQuery(
+            startDate: DateTime(2026, 12, 4),
+            endDate: DateTime(2026, 12, 3),
+            granularity: ReportGranularity.daily,
+          ),
+        ),
+        throwsArgumentError,
+      );
     },
   );
 

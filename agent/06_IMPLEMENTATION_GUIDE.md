@@ -115,6 +115,13 @@ Tests: - Expense splits aggregate correctly. - Transfers excluded. -
 Investment transactions excluded. - Date boundaries work in selected
 time zone/calendar.
 
+The dashboard shows month-to-date income, expense, net cash flow, a daily
+bar chart, and an expandable expense-category pie chart. The Reports screen
+provides daily, weekly, monthly, yearly, and custom date ranges, with cash-flow
+charts, expense-category breakdowns, transaction counts, and savings-rate
+indicators. Reports keep currencies separate and exclude transfers and
+voided transaction events; split expenses are attributed to their categories.
+
 ### Step 6 --- Portfolio foundation
 
 Implement: - Asset class definitions. - Asset repository. - Holdings. -

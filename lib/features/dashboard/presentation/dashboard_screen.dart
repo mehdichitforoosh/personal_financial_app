@@ -24,7 +24,7 @@ class DashboardScreen extends ConsumerWidget {
         onRefresh: () async {
           await Future.wait([
             ref.refresh(accountsProvider.future),
-            ref.refresh(monthlyCashFlowProvider.future),
+            ref.refresh(dashboardReportProvider.future),
             ref.refresh(currentMonthBudgetsProvider.future),
           ]);
         },

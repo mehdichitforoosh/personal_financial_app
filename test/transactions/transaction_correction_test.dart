@@ -10,6 +10,7 @@ import 'package:personal_financial_app/features/transactions/domain/correct_fina
 import 'package:personal_financial_app/features/transactions/domain/create_financial_transaction.dart';
 import 'package:personal_financial_app/features/transactions/domain/financial_transaction.dart';
 import 'package:personal_financial_app/features/transactions/domain/transaction_kind.dart';
+import 'package:personal_financial_app/features/transactions/domain/transaction_report.dart';
 
 void main() {
   final helper = DatabaseHelper.instance;
@@ -81,44 +82,52 @@ void main() {
       hasLength(1),
     );
     expect(ledger, hasLength(3));
-    expect(
-      (await transactions.getRecent()).single.amountMinor,
-      4000,
-    );
-  });
-
-  test('failed correction rolls back reversal and retains original posting',
-      () async {
-    final original = (await transactions.getTransaction(originalId))!;
-    final invalid = FinancialTransaction(
-      id: 'invalid-correction',
-      kind: original.kind,
-      accountId: accountId,
-      categoryId: 'missing-category',
-      amountMinor: 4000,
-      currencyCode: 'IRR',
-      occurredAt: DateTime(2026, 12, 2),
-    );
-
-    await expectLater(
-      transactions.correct(originalId, invalid),
-      throwsStateError,
-    );
-
-    final db = await helper.db;
-    final originalRow = (await db.query(
-      TransactionTable.tableName,
-      where: '${TransactionTable.id} = ?',
-      whereArgs: [originalId],
-    )).single;
-    expect(originalRow[TransactionTable.status], 'posted');
-    expect(
-      await db.query(
-        LedgerEntryTable.tableName,
-        where: "${LedgerEntryTable.entryRole} = 'correction_reversal'",
+    expect((await transactions.getRecent()).single.amountMinor, 4000);
+    final report = await transactions.getReport(
+      TransactionReportQuery(
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 2),
+        granularity: ReportGranularity.daily,
       ),
-      isEmpty,
     );
-    expect((await accounts.getAccounts()).single.currentBalanceMinor, 7500);
+    expect(report.totalsFor('IRR')!.expenseMinor, 4000);
+    expect(report.totalsFor('IRR')!.transactionCount, 1);
   });
+
+  test(
+    'failed correction rolls back reversal and retains original posting',
+    () async {
+      final original = (await transactions.getTransaction(originalId))!;
+      final invalid = FinancialTransaction(
+        id: 'invalid-correction',
+        kind: original.kind,
+        accountId: accountId,
+        categoryId: 'missing-category',
+        amountMinor: 4000,
+        currencyCode: 'IRR',
+        occurredAt: DateTime(2026, 12, 2),
+      );
+
+      await expectLater(
+        transactions.correct(originalId, invalid),
+        throwsStateError,
+      );
+
+      final db = await helper.db;
+      final originalRow = (await db.query(
+        TransactionTable.tableName,
+        where: '${TransactionTable.id} = ?',
+        whereArgs: [originalId],
+      )).single;
+      expect(originalRow[TransactionTable.status], 'posted');
+      expect(
+        await db.query(
+          LedgerEntryTable.tableName,
+          where: "${LedgerEntryTable.entryRole} = 'correction_reversal'",
+        ),
+        isEmpty,
+      );
+      expect((await accounts.getAccounts()).single.currentBalanceMinor, 7500);
+    },
+  );
 }

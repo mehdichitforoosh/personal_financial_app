@@ -11,6 +11,7 @@ import '../../budgets/providers/budget_providers.dart';
 import '../../categories/providers/category_providers.dart';
 import '../../dashboard/providers/dashboard_providers.dart';
 import '../../portfolio/providers/portfolio_providers.dart';
+import '../../reports/providers/report_providers.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../../transactions/providers/transaction_providers.dart';
 import '../data/backup_repository.dart';
@@ -225,6 +226,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       ..invalidate(accountHistoryProvider)
       ..invalidate(recentTransactionsProvider)
       ..invalidate(monthlyCashFlowProvider)
+      ..invalidate(transactionReportProvider)
+      ..invalidate(dashboardReportProvider)
       ..invalidate(transactionHistoryProvider)
       ..invalidate(filteredTransactionHistoryProvider)
       ..invalidate(allTransactionCategoriesProvider)

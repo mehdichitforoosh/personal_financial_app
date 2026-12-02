@@ -10,6 +10,7 @@ import '../../../core/storage/database/tables/transaction_split_table.dart';
 import '../domain/financial_transaction.dart';
 import '../domain/transaction_category.dart';
 import '../domain/transaction_kind.dart';
+import '../domain/transaction_report.dart';
 import '../domain/transaction_repository.dart';
 
 class SqliteTransactionRepository implements TransactionRepository {
@@ -466,6 +467,185 @@ class SqliteTransactionRepository implements TransactionRepository {
         )
         .toList(growable: false);
   }
+
+  @override
+  Future<TransactionReport> getReport(TransactionReportQuery query) async {
+    final startDate = DateTime(
+      query.startDate.year,
+      query.startDate.month,
+      query.startDate.day,
+    );
+    final endDate = DateTime(
+      query.endDate.year,
+      query.endDate.month,
+      query.endDate.day,
+    );
+    if (endDate.isBefore(startDate)) {
+      throw ArgumentError('The report end date must not precede its start.');
+    }
+
+    final endExclusive = endDate.add(const Duration(days: 1));
+    final startText = _dateOnly(startDate);
+    final endText = _dateOnly(endExclusive);
+    final database = await _databaseHelper.db;
+    final totalsRows = await database.rawQuery(
+      '''
+      SELECT
+        ${TransactionTable.currencyCode} AS currency_code,
+        SUM(CASE WHEN ${TransactionTable.transactionType} = 'income'
+          THEN ${TransactionTable.amountMinor} ELSE 0 END) AS income_minor,
+        SUM(CASE WHEN ${TransactionTable.transactionType} = 'expense'
+          THEN ${TransactionTable.amountMinor} ELSE 0 END) AS expense_minor,
+        COUNT(*) AS transaction_count
+      FROM ${TransactionTable.tableName}
+      WHERE ${TransactionTable.status} = 'posted'
+        AND ${TransactionTable.transactionType} IN ('income', 'expense')
+        AND ${TransactionTable.localDate} >= ?
+        AND ${TransactionTable.localDate} < ?
+      GROUP BY ${TransactionTable.currencyCode}
+      ORDER BY ${TransactionTable.currencyCode}
+      ''',
+      [startText, endText],
+    );
+    final bucketExpression = switch (query.granularity) {
+      ReportGranularity.daily => TransactionTable.localDate,
+      ReportGranularity.weekly =>
+        "date(${TransactionTable.localDate}, '-' || "
+            "((CAST(strftime('%w', ${TransactionTable.localDate}) AS INTEGER) + 6) % 7) || ' days')",
+      ReportGranularity.monthly =>
+        "strftime('%Y-%m-01', ${TransactionTable.localDate})",
+      ReportGranularity.yearly =>
+        "strftime('%Y-01-01', ${TransactionTable.localDate})",
+    };
+    final periodRows = await database.rawQuery(
+      '''
+      SELECT
+        $bucketExpression AS period_start,
+        ${TransactionTable.currencyCode} AS currency_code,
+        SUM(CASE WHEN ${TransactionTable.transactionType} = 'income'
+          THEN ${TransactionTable.amountMinor} ELSE 0 END) AS income_minor,
+        SUM(CASE WHEN ${TransactionTable.transactionType} = 'expense'
+          THEN ${TransactionTable.amountMinor} ELSE 0 END) AS expense_minor
+      FROM ${TransactionTable.tableName}
+      WHERE ${TransactionTable.status} = 'posted'
+        AND ${TransactionTable.transactionType} IN ('income', 'expense')
+        AND ${TransactionTable.localDate} >= ?
+        AND ${TransactionTable.localDate} < ?
+      GROUP BY period_start, ${TransactionTable.currencyCode}
+      ORDER BY period_start, ${TransactionTable.currencyCode}
+      ''',
+      [startText, endText],
+    );
+    final categoryRows = await database.rawQuery(
+      '''
+      SELECT
+        categories.${CategoryTable.id} AS category_id,
+        categories.${CategoryTable.nameFa} AS category_name_fa,
+        categories.${CategoryTable.nameEn} AS category_name_en,
+        transactions.${TransactionTable.currencyCode} AS currency_code,
+        SUM(CASE
+          WHEN splits.${TransactionSplitTable.id} IS NULL
+            THEN transactions.${TransactionTable.amountMinor}
+          ELSE splits.${TransactionSplitTable.amountMinor}
+        END) AS amount_minor
+      FROM ${TransactionTable.tableName} AS transactions
+      LEFT JOIN ${TransactionSplitTable.tableName} AS splits
+        ON splits.${TransactionSplitTable.transactionId} =
+          transactions.${TransactionTable.id}
+      JOIN ${CategoryTable.tableName} AS categories
+        ON categories.${CategoryTable.id} = COALESCE(
+          splits.${TransactionSplitTable.categoryId},
+          transactions.${TransactionTable.categoryId}
+        )
+      WHERE transactions.${TransactionTable.status} = 'posted'
+        AND transactions.${TransactionTable.transactionType} = 'expense'
+        AND transactions.${TransactionTable.localDate} >= ?
+        AND transactions.${TransactionTable.localDate} < ?
+      GROUP BY categories.${CategoryTable.id},
+        transactions.${TransactionTable.currencyCode}
+      ORDER BY amount_minor DESC, categories.${CategoryTable.nameEn} COLLATE NOCASE
+      ''',
+      [startText, endText],
+    );
+
+    final totals = totalsRows
+        .map(
+          (row) => ReportCurrencyTotals(
+            currencyCode: row['currency_code']! as String,
+            incomeMinor: row['income_minor']! as int,
+            expenseMinor: row['expense_minor']! as int,
+            transactionCount: row['transaction_count']! as int,
+          ),
+        )
+        .toList(growable: false);
+    final periodTotals = periodRows
+        .map(
+          (row) => ReportPeriodTotals(
+            periodStart: DateTime.parse(row['period_start']! as String),
+            currencyCode: row['currency_code']! as String,
+            incomeMinor: row['income_minor']! as int,
+            expenseMinor: row['expense_minor']! as int,
+          ),
+        )
+        .toList(growable: false);
+    final periodMap = {
+      for (final period in periodTotals)
+        '${period.currencyCode}:${_dateOnly(period.periodStart)}': period,
+    };
+    final completePeriods = <ReportPeriodTotals>[];
+    for (final total in totals) {
+      var period = _reportPeriodStart(startDate, query.granularity);
+      final lastPeriod = _reportPeriodStart(endDate, query.granularity);
+      while (!period.isAfter(lastPeriod)) {
+        completePeriods.add(
+          periodMap['${total.currencyCode}:${_dateOnly(period)}'] ??
+              ReportPeriodTotals(
+                periodStart: period,
+                currencyCode: total.currencyCode,
+                incomeMinor: 0,
+                expenseMinor: 0,
+              ),
+        );
+        period = _nextReportPeriod(period, query.granularity);
+      }
+    }
+
+    return TransactionReport(
+      totals: totals,
+      periods: completePeriods,
+      expensesByCategory: categoryRows
+          .map(
+            (row) => ReportCategoryExpense(
+              categoryId: row['category_id']! as String,
+              categoryNameFa: row['category_name_fa']! as String,
+              categoryNameEn: row['category_name_en']! as String,
+              currencyCode: row['currency_code']! as String,
+              amountMinor: row['amount_minor']! as int,
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+
+  DateTime _reportPeriodStart(DateTime date, ReportGranularity granularity) {
+    final day = DateTime(date.year, date.month, date.day);
+    return switch (granularity) {
+      ReportGranularity.daily => day,
+      ReportGranularity.weekly => day.subtract(
+        Duration(days: day.weekday - DateTime.monday),
+      ),
+      ReportGranularity.monthly => DateTime(day.year, day.month),
+      ReportGranularity.yearly => DateTime(day.year),
+    };
+  }
+
+  DateTime _nextReportPeriod(DateTime date, ReportGranularity granularity) =>
+      switch (granularity) {
+        ReportGranularity.daily => date.add(const Duration(days: 1)),
+        ReportGranularity.weekly => date.add(const Duration(days: 7)),
+        ReportGranularity.monthly => DateTime(date.year, date.month + 1),
+        ReportGranularity.yearly => DateTime(date.year + 1),
+      };
 
   Future<List<RecentTransaction>> _loadTransactions(
     Database database,

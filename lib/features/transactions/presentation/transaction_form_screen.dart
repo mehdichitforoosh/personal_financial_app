@@ -11,6 +11,7 @@ import '../../budgets/providers/budget_providers.dart';
 import '../../accounts/providers/account_providers.dart';
 import '../../activity/providers/activity_providers.dart';
 import '../../dashboard/providers/dashboard_providers.dart';
+import '../../reports/providers/report_providers.dart';
 import '../../settings/providers/settings_providers.dart';
 import '../../accounts/domain/account.dart';
 import '../domain/financial_transaction.dart';
@@ -168,6 +169,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         ..invalidate(transactionHistoryProvider)
         ..invalidate(filteredTransactionHistoryProvider)
         ..invalidate(monthlyCashFlowProvider);
+      ref.invalidate(transactionReportProvider);
+      ref.invalidate(dashboardReportProvider);
       if (original != null) {
         ref.invalidate(financialTransactionProvider(original.id));
       }
