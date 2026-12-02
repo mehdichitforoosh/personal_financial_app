@@ -188,7 +188,7 @@ class _BudgetCard extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              EneftyIcons.chart_2_outline,
+              EneftyIcons.money_time_outline,
               color: progressColor,
               size: 22,
             ),
@@ -229,33 +229,24 @@ class _BudgetCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        '${strings.spent}: ${_money(actual, budget.currencyCode, languageCode)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
-                      ),
+                    Text(
+                      '${strings.spent}: ${_money(actual, budget.currencyCode, languageCode)}',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        totalCap == null
-                            ? strings.uncapped
-                            : '${strings.remaining}: ${_money(totalCap - actual, budget.currencyCode, languageCode)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: isOverBudget
-                              ? const Color(0xFFEF4444)
-                              : theme.colorScheme.primary,
-                        ),
+                    const SizedBox(height: 2),
+                    Text(
+                      totalCap == null
+                          ? strings.uncapped
+                          : '${strings.remaining}: ${_money(totalCap - actual, budget.currencyCode, languageCode)}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: isOverBudget
+                            ? const Color(0xFFEF4444)
+                            : theme.colorScheme.primary,
                       ),
                     ),
                   ],
@@ -335,7 +326,7 @@ class _BudgetCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   if (onEdit != null)
-                    OutlinedButton.icon(
+                    TextButton.icon(
                       onPressed: onEdit,
                       style: OutlinedButton.styleFrom(
                         visualDensity: VisualDensity.compact,
@@ -349,7 +340,7 @@ class _BudgetCard extends StatelessWidget {
                   if (onEdit != null && onArchive != null)
                     const SizedBox(width: 8),
                   if (onArchive != null)
-                    OutlinedButton.icon(
+                    TextButton.icon(
                       onPressed: onArchive,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.colorScheme.error,
