@@ -10,7 +10,6 @@ import 'widgets/dashboard_budget_progress.dart';
 import 'widgets/dashboard_error_state.dart';
 import 'widgets/dashboard_monthly_summary.dart';
 import 'widgets/dashboard_quick_action_bar.dart';
-import 'widgets/dashboard_quick_add_button.dart';
 import 'widgets/dashboard_recent_transactions.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -33,7 +32,7 @@ class DashboardScreen extends ConsumerWidget {
             ]);
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 140),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
             children: [
               // Top Hero Card & Account Stack
               accounts.when(
@@ -71,7 +70,6 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ),
       ),
-      floatingActionButton: const DashboardQuickAddButton(),
     );
   }
 }

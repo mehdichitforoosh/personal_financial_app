@@ -24,7 +24,19 @@ class BudgetsScreen extends ConsumerWidget {
         ref.watch(appPreferencesProvider).asData?.value.calendarSystem ??
         CalendarSystem.shamsi;
     return Scaffold(
-      appBar: AppBar(title: Text(strings.monthlyBudgets)),
+      appBar: AppBar(
+        title: Text(strings.monthlyBudgets),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: TextButton.icon(
+              onPressed: () => context.push('/budgets/new'),
+              icon: const Icon(EneftyIcons.add_outline, size: 18),
+              label: Text(strings.addBudget),
+            ),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(budgetsProvider.future),
         child: budgets.when(
@@ -67,12 +79,6 @@ class BudgetsScreen extends ConsumerWidget {
                   ],
                 ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'budgets_add',
-        onPressed: () => context.push('/budgets/new'),
-        icon: const Icon(EneftyIcons.add_outline),
-        label: Text(strings.addBudget),
       ),
     );
   }

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:enefty_icons/enefty_icons.dart';
 
 import '../../../core/localizations/app_strings.dart';
-import '../../../core/widgets/app_scaffold.dart';
 import '../../dashboard/presentation/widgets/dashboard_empty_state.dart';
 import '../../dashboard/presentation/widgets/dashboard_error_state.dart';
 import '../domain/category.dart';
@@ -25,8 +24,20 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final categories = ref.watch(categoriesProvider);
-    return AppScaffold(
-      appBar: AppBar(title: Text(strings.categories)),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(strings.categories),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: TextButton.icon(
+              onPressed: () => context.push('/categories/new'),
+              icon: const Icon(EneftyIcons.add_outline, size: 18),
+              label: Text(strings.addCategory),
+            ),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(categoriesProvider.future),
         child: categories.when(
@@ -75,12 +86,6 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
             ],
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'categories_add',
-        onPressed: () => context.push('/categories/new'),
-        icon: const Icon(EneftyIcons.add_outline),
-        label: Text(strings.addCategory),
       ),
     );
   }

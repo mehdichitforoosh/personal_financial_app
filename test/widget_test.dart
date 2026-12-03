@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
+import 'package:enefty_icons/enefty_icons.dart';
 import 'package:personal_financial_app/finance_app.dart';
 import 'package:personal_financial_app/core/localizations/persian_localizations.dart';
 import 'package:personal_financial_app/features/accounts/providers/account_providers.dart';
@@ -103,7 +104,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('هنوز حسابی ندارید'), findsOneWidget);
-    expect(find.text('ثبت تراکنش'), findsOneWidget);
+    expect(find.byIcon(EneftyIcons.add_outline), findsWidgets);
   });
 
   testWidgets('quick add opens the localized transfer form', (tester) async {
@@ -160,7 +161,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('ثبت تراکنش'));
+    await tester.tap(find.byIcon(EneftyIcons.add_outline).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('انتقال وجه'));
     await tester.pumpAndSettle();
@@ -316,6 +317,43 @@ void main() {
     );
     expect(find.text('نرخ پس‌انداز'), findsWidgets);
     expect(find.text('ترکیب هزینه‌ها'), findsOneWidget);
+  });
+
+  testWidgets('central Quick Add button opens bottom sheet with options', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accountsProvider.overrideWith((ref) async => <Account>[]),
+          recentTransactionsProvider.overrideWith(
+            (ref) async => <RecentTransaction>[],
+          ),
+          monthlyCashFlowProvider.overrideWith((ref) async => []),
+          dashboardReportProvider.overrideWith(
+            (ref) async => const TransactionReport(
+              totals: [],
+              periods: [],
+              expensesByCategory: [],
+            ),
+          ),
+          currentMonthBudgetsProvider.overrideWith((ref) async => []),
+          settingsRepositoryProvider.overrideWithValue(
+            _FakeSettingsRepository(),
+          ),
+        ],
+        child: const FinanceApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(EneftyIcons.add_outline).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('هزینه'), findsWidgets);
+    expect(find.text('درآمد'), findsWidgets);
+    expect(find.text('انتقال وجه'), findsOneWidget);
+    expect(find.text('افزودن حساب'), findsWidgets);
   });
 
   testWidgets('split expense form collects allocations and validates total', (

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/money_formatter.dart';
-import '../../../core/widgets/app_scaffold.dart';
 import '../providers/portfolio_providers.dart';
 
 class PortfolioScreen extends ConsumerWidget {
@@ -15,12 +14,19 @@ class PortfolioScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = AppStrings.of(context);
     final assets = ref.watch(portfolioAssetsProvider);
-    return AppScaffold(
-      appBar: AppBar(title: Text(strings.portfolio)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/portfolio/new'),
-        icon: const Icon(EneftyIcons.add_outline),
-        label: Text(strings.addAsset),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(strings.portfolio),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: TextButton.icon(
+              onPressed: () => context.push('/portfolio/new'),
+              icon: const Icon(EneftyIcons.add_outline, size: 18),
+              label: Text(strings.addAsset),
+            ),
+          ),
+        ],
       ),
       body: assets.when(
         loading: () => const Center(child: CircularProgressIndicator()),

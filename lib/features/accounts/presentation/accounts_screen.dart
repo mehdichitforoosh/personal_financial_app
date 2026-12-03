@@ -18,7 +18,19 @@ class AccountsScreen extends ConsumerWidget {
     final strings = AppStrings.of(context);
     final accounts = ref.watch(accountsProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(strings.accounts)),
+      appBar: AppBar(
+        title: Text(strings.accounts),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: TextButton.icon(
+              onPressed: () => context.push('/accounts/new'),
+              icon: const Icon(EneftyIcons.add_outline, size: 18),
+              label: Text(strings.addAccount),
+            ),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(accountsProvider.future),
         child: accounts.when(
@@ -35,7 +47,7 @@ class AccountsScreen extends ConsumerWidget {
             ],
           ),
           data: (items) => ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
             children: [
               if (items.isEmpty)
                 DashboardEmptyState(
@@ -52,15 +64,6 @@ class AccountsScreen extends ConsumerWidget {
                 ),
             ],
           ),
-        ),
-      ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 96),
-        child: FloatingActionButton.extended(
-          heroTag: 'accounts_add',
-          onPressed: () => context.push('/accounts/new'),
-          icon: const Icon(EneftyIcons.add_outline),
-          label: Text(strings.addAccount),
         ),
       ),
     );
