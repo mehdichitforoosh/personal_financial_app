@@ -16,22 +16,19 @@ class MainNavigationShell extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    final labels = [
-      strings.dashboard,
-      strings.activity,
-      strings.accounts,
-      strings.more,
-    ];
-    const icons = [
-      (EneftyIcons.home_outline, EneftyIcons.home_bold),
-      (EneftyIcons.activity_outline, EneftyIcons.activity_bold),
-      (EneftyIcons.wallet_2_outline, EneftyIcons.wallet_2_bold),
-      (EneftyIcons.grid_2_outline, EneftyIcons.grid_2_bold),
-    ];
-
     final activeColor = isDark
         ? theme.colorScheme.primary
         : const Color(0xFF0A2540);
+
+    // Map branch index (0:Home, 1:Activity, 2:Accounts, 3:More)
+    // to 5-slot navigation destinations (0:Home, 1:Activity, 2:CenterSlot, 3:Accounts, 4:More)
+    final navIndex = switch (navigationShell.currentIndex) {
+      0 => 0,
+      1 => 1,
+      2 => 3,
+      3 => 4,
+      _ => 0,
+    };
 
     return Scaffold(
       extendBody: true,
@@ -84,13 +81,13 @@ class MainNavigationShell extends StatelessWidget {
                       labelTextStyle: WidgetStateProperty.resolveWith((states) {
                         if (states.contains(WidgetState.selected)) {
                           return TextStyle(
-                            fontSize: 11,
+                            fontSize: 10,
                             fontWeight: FontWeight.w700,
                             color: activeColor,
                           );
                         }
                         return TextStyle(
-                          fontSize: 11,
+                          fontSize: 10,
                           fontWeight: FontWeight.w500,
                           color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                         );
@@ -98,34 +95,64 @@ class MainNavigationShell extends StatelessWidget {
                     ),
                     child: NavigationBar(
                       elevation: 0,
-                      selectedIndex: navigationShell.currentIndex,
+                      selectedIndex: navIndex,
                       onDestinationSelected: (index) {
+                        if (index == 2) {
+                          _showQuickAddActions(context);
+                          return;
+                        }
+                        final targetBranch = switch (index) {
+                          0 => 0,
+                          1 => 1,
+                          3 => 2,
+                          4 => 3,
+                          _ => 0,
+                        };
                         navigationShell.goBranch(
-                          index,
-                          initialLocation: index == navigationShell.currentIndex,
+                          targetBranch,
+                          initialLocation: targetBranch == navigationShell.currentIndex,
                         );
                       },
                       destinations: [
-                        for (var index = 0; index < labels.length; index++)
-                          NavigationDestination(
-                            icon: Icon(icons[index].$1),
-                            selectedIcon: Icon(icons[index].$2),
-                            label: labels[index],
-                          ),
+                        NavigationDestination(
+                          icon: const Icon(EneftyIcons.home_outline),
+                          selectedIcon: const Icon(EneftyIcons.home_bold),
+                          label: strings.dashboard,
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(EneftyIcons.activity_outline),
+                          selectedIcon: const Icon(EneftyIcons.activity_bold),
+                          label: strings.activity,
+                        ),
+                        // Empty Center Slot reserved for Central FAB
+                        const NavigationDestination(
+                          icon: SizedBox.shrink(),
+                          label: '',
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(EneftyIcons.wallet_2_outline),
+                          selectedIcon: const Icon(EneftyIcons.wallet_2_bold),
+                          label: strings.accounts,
+                        ),
+                        NavigationDestination(
+                          icon: const Icon(EneftyIcons.grid_2_outline),
+                          selectedIcon: const Icon(EneftyIcons.grid_2_bold),
+                          label: strings.more,
+                        ),
                       ],
                     ),
                   ),
                 ),
               ),
 
-              // Option 3: Central Quick Add (+) Button in Floating Navigation Bar
+              // Central Quick Add (+) FAB Button (Elevated & 56x56)
               Positioned(
-                top: -10,
+                top: -14,
                 child: GestureDetector(
                   onTap: () => _showQuickAddActions(context),
                   child: Container(
-                    width: 50,
-                    height: 50,
+                    width: 56,
+                    height: 56,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
@@ -138,16 +165,16 @@ class MainNavigationShell extends StatelessWidget {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: activeColor.withValues(alpha: 0.35),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                          color: activeColor.withValues(alpha: 0.4),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
                         ),
                       ],
                     ),
                     child: const Icon(
                       EneftyIcons.add_outline,
                       color: Colors.white,
-                      size: 26,
+                      size: 28,
                     ),
                   ),
                 ),
