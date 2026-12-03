@@ -60,86 +60,93 @@ class MainNavigationShell extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(36),
-                  child: NavigationBarTheme(
-                    data: NavigationBarThemeData(
-                      backgroundColor: Colors.transparent,
-                      indicatorColor: activeColor,
-                      iconTheme: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.selected)) {
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(32),
+                    child: NavigationBarTheme(
+                      data: NavigationBarThemeData(
+                        backgroundColor: Colors.transparent,
+                        indicatorColor: activeColor,
+                        indicatorShape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        iconTheme: WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.selected)) {
+                            return IconThemeData(
+                              color: isDark ? Colors.black : Colors.white,
+                              size: 20,
+                            );
+                          }
                           return IconThemeData(
-                            color: isDark ? Colors.black : Colors.white,
-                            size: 22,
+                            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                            size: 20,
                           );
-                        }
-                        return IconThemeData(
-                          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                          size: 22,
-                        );
-                      }),
-                      labelTextStyle: WidgetStateProperty.resolveWith((states) {
-                        if (states.contains(WidgetState.selected)) {
+                        }),
+                        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.selected)) {
+                            return TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: activeColor,
+                            );
+                          }
                           return TextStyle(
                             fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: activeColor,
+                            fontWeight: FontWeight.w500,
+                            color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                           );
-                        }
-                        return TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
-                        );
-                      }),
-                    ),
-                    child: NavigationBar(
-                      elevation: 0,
-                      selectedIndex: navIndex,
-                      onDestinationSelected: (index) {
-                        if (index == 2) {
-                          _showQuickAddActions(context);
-                          return;
-                        }
-                        final targetBranch = switch (index) {
-                          0 => 0,
-                          1 => 1,
-                          3 => 2,
-                          4 => 3,
-                          _ => 0,
-                        };
-                        navigationShell.goBranch(
-                          targetBranch,
-                          initialLocation: targetBranch == navigationShell.currentIndex,
-                        );
-                      },
-                      destinations: [
-                        NavigationDestination(
-                          icon: const Icon(EneftyIcons.home_outline),
-                          selectedIcon: const Icon(EneftyIcons.home_bold),
-                          label: strings.dashboard,
-                        ),
-                        NavigationDestination(
-                          icon: const Icon(EneftyIcons.activity_outline),
-                          selectedIcon: const Icon(EneftyIcons.activity_bold),
-                          label: strings.activity,
-                        ),
-                        // Empty Center Slot reserved for Central FAB
-                        const NavigationDestination(
-                          icon: SizedBox.shrink(),
-                          label: '',
-                        ),
-                        NavigationDestination(
-                          icon: const Icon(EneftyIcons.wallet_2_outline),
-                          selectedIcon: const Icon(EneftyIcons.wallet_2_bold),
-                          label: strings.accounts,
-                        ),
-                        NavigationDestination(
-                          icon: const Icon(EneftyIcons.grid_2_outline),
-                          selectedIcon: const Icon(EneftyIcons.grid_2_bold),
-                          label: strings.more,
-                        ),
-                      ],
+                        }),
+                      ),
+                      child: NavigationBar(
+                        elevation: 0,
+                        height: 64,
+                        selectedIndex: navIndex,
+                        onDestinationSelected: (index) {
+                          if (index == 2) {
+                            _showQuickAddActions(context);
+                            return;
+                          }
+                          final targetBranch = switch (index) {
+                            0 => 0,
+                            1 => 1,
+                            3 => 2,
+                            4 => 3,
+                            _ => 0,
+                          };
+                          navigationShell.goBranch(
+                            targetBranch,
+                            initialLocation: targetBranch == navigationShell.currentIndex,
+                          );
+                        },
+                        destinations: [
+                          NavigationDestination(
+                            icon: const Icon(EneftyIcons.home_outline),
+                            selectedIcon: const Icon(EneftyIcons.home_bold),
+                            label: strings.dashboard,
+                          ),
+                          NavigationDestination(
+                            icon: const Icon(EneftyIcons.activity_outline),
+                            selectedIcon: const Icon(EneftyIcons.activity_bold),
+                            label: strings.activity,
+                          ),
+                          // Empty Center Slot reserved for Central FAB
+                          const NavigationDestination(
+                            icon: SizedBox.shrink(),
+                            label: '',
+                          ),
+                          NavigationDestination(
+                            icon: const Icon(EneftyIcons.wallet_2_outline),
+                            selectedIcon: const Icon(EneftyIcons.wallet_2_bold),
+                            label: strings.accounts,
+                          ),
+                          NavigationDestination(
+                            icon: const Icon(EneftyIcons.grid_2_outline),
+                            selectedIcon: const Icon(EneftyIcons.grid_2_bold),
+                            label: strings.more,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
