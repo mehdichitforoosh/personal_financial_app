@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:enefty_icons/enefty_icons.dart';
 
 import '../../../core/localizations/app_strings.dart';
+import '../../../core/widgets/app_scaffold.dart';
 import '../../dashboard/presentation/widgets/dashboard_empty_state.dart';
 import '../../dashboard/presentation/widgets/dashboard_error_state.dart';
 import '../domain/category.dart';
@@ -24,7 +25,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final categories = ref.watch(categoriesProvider);
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(title: Text(strings.categories)),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(categoriesProvider.future),
@@ -42,7 +43,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
             ],
           ),
           data: (items) => ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             children: [
               SegmentedButton<CategoryType?>(
                 segments: [

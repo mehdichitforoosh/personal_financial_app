@@ -12,7 +12,7 @@ class DashboardQuickAddButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 96),
+      padding: const EdgeInsets.only(bottom: 76),
       child: FloatingActionButton.extended(
         onPressed: () => _showActions(context),
         icon: const Icon(EneftyIcons.add_outline),

@@ -35,7 +35,7 @@ class AccountsScreen extends ConsumerWidget {
             ],
           ),
           data: (items) => ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
             children: [
               if (items.isEmpty)
                 DashboardEmptyState(
@@ -54,11 +54,14 @@ class AccountsScreen extends ConsumerWidget {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'accounts_add',
-        onPressed: () => context.push('/accounts/new'),
-        icon: const Icon(EneftyIcons.add_outline),
-        label: Text(strings.addAccount),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 96),
+        child: FloatingActionButton.extended(
+          heroTag: 'accounts_add',
+          onPressed: () => context.push('/accounts/new'),
+          icon: const Icon(EneftyIcons.add_outline),
+          label: Text(strings.addAccount),
+        ),
       ),
     );
   }

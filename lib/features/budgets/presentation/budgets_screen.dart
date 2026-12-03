@@ -51,7 +51,7 @@ class BudgetsScreen extends ConsumerWidget {
                   ],
                 )
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                   children: [
                     for (final budget in items)
                       _BudgetCard(
@@ -68,14 +68,11 @@ class BudgetsScreen extends ConsumerWidget {
                 ),
         ),
       ),
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 76),
-        child: FloatingActionButton.extended(
-          heroTag: 'budgets_add',
-          onPressed: () => context.push('/budgets/new'),
-          icon: const Icon(EneftyIcons.add_outline),
-          label: Text(strings.addBudget),
-        ),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'budgets_add',
+        onPressed: () => context.push('/budgets/new'),
+        icon: const Icon(EneftyIcons.add_outline),
+        label: Text(strings.addBudget),
       ),
     );
   }
@@ -188,7 +185,7 @@ class _BudgetCard extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              EneftyIcons.money_time_outline,
+              EneftyIcons.chart_2_outline,
               color: progressColor,
               size: 22,
             ),
@@ -326,7 +323,7 @@ class _BudgetCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   if (onEdit != null)
-                    TextButton.icon(
+                    OutlinedButton.icon(
                       onPressed: onEdit,
                       style: OutlinedButton.styleFrom(
                         visualDensity: VisualDensity.compact,
@@ -340,7 +337,7 @@ class _BudgetCard extends StatelessWidget {
                   if (onEdit != null && onArchive != null)
                     const SizedBox(width: 8),
                   if (onArchive != null)
-                    TextButton.icon(
+                    OutlinedButton.icon(
                       onPressed: onArchive,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: theme.colorScheme.error,
