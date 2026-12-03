@@ -66,11 +66,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('جست‌وجو و فیلتر'));
-    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Taxi');
-    await tester.ensureVisible(find.text('اعمال فیلتر'));
-    await tester.tap(find.text('اعمال فیلتر'));
     await tester.pumpAndSettle();
 
     expect(repository.lastQuery, 'Taxi');

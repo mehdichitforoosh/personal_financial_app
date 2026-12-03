@@ -9,6 +9,7 @@ import 'package:enefty_icons/enefty_icons.dart';
 import '../../../core/money/currency_precision.dart';
 import '../../../core/utils/localized_integer.dart';
 import '../../../core/localizations/app_strings.dart';
+import '../../../core/widgets/app_list_header_bar.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers/account_providers.dart';
 import '../../transactions/domain/financial_transaction.dart';
@@ -39,7 +40,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   String? _currencyCode;
   DateTime? _fromDate;
   DateTime? _toDate;
-  TransactionHistoryFilter _activeFilter = const TransactionHistoryFilter();
+  TransactionHistoryFilter _activeFilter = const TransactionHistoryFilter(
+    limit: _pageSize,
+  );
   final List<RecentTransaction> _additionalItems = [];
   bool _isLoadingMore = false;
   bool _hasMore = true;
@@ -63,6 +66,15 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     );
     final accounts = ref.watch(accountsProvider);
     final categories = ref.watch(allTransactionCategoriesProvider);
+
+    final hasAdvancedFilters = _accountId != null ||
+        _categoryId != null ||
+        _currencyCode != null ||
+        _fromDate != null ||
+        _toDate != null ||
+        _minimumController.text.isNotEmpty ||
+        _maximumController.text.isNotEmpty;
+
     return Scaffold(
       appBar: AppBar(title: Text(strings.activity)),
       body: RefreshIndicator(
@@ -77,10 +89,45 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               .then<void>((_) {});
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
           children: [
-            _buildFilters(strings, accounts, categories, calendarSystem),
-            const SizedBox(height: 8),
+            AppListHeaderBar<TransactionKind?>(
+              searchHint: strings.isPersian
+                  ? 'جستجوی تراکنش...'
+                  : 'Search transactions...',
+              searchQuery: _queryController.text,
+              onSearchChanged: (value) {
+                _queryController.text = value;
+                _applyFilters(strings);
+              },
+              onSortPressed: () => _showAdvancedFiltersSheet(
+                strings,
+                accounts,
+                categories,
+                calendarSystem,
+              ),
+              hasActiveSort: hasAdvancedFilters,
+              filterOptions: [
+                FilterChipOption(
+                  label: strings.allTransactions,
+                  value: null,
+                ),
+                FilterChipOption(
+                  label: strings.expense,
+                  value: TransactionKind.expense,
+                ),
+                FilterChipOption(
+                  label: strings.income,
+                  value: TransactionKind.income,
+                ),
+              ],
+              selectedFilter: _kind,
+              onFilterSelected: (value) {
+                setState(() => _kind = value);
+                _applyFilters(strings);
+              },
+            ),
+            const SizedBox(height: 16),
             history.when(
               loading: () => const Padding(
                 padding: EdgeInsets.all(32),
@@ -129,170 +176,170 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     );
   }
 
-  Widget _buildFilters(
+  Future<void> _showAdvancedFiltersSheet(
     AppStrings strings,
     AsyncValue<List<Account>> accounts,
     AsyncValue<List<TransactionCategory>> categories,
     CalendarSystem calendarSystem,
-  ) {
+  ) async {
     final currencyCodes = const ['IRR', 'TOMAN', 'USD', 'EUR'];
-    return Card(
-      child: ExpansionTile(
-        leading: const Icon(EneftyIcons.search_normal_outline),
-        title: Text(strings.filterTransactions),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        children: [
-          TextField(
-            controller: _queryController,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (_) => _applyFilters(strings),
-            decoration: InputDecoration(
-              labelText: strings.searchHint,
-              prefixIcon: const Icon(EneftyIcons.search_normal_outline),
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 8,
+              bottom: MediaQuery.of(context).viewInsets.bottom + 24,
             ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _kind?.storageValue ?? '',
-            decoration: InputDecoration(labelText: strings.activity),
-            items: [
-              DropdownMenuItem(value: '', child: Text(strings.allTransactions)),
-              DropdownMenuItem(
-                value: TransactionKind.income.storageValue,
-                child: Text(strings.income),
-              ),
-              DropdownMenuItem(
-                value: TransactionKind.expense.storageValue,
-                child: Text(strings.expense),
-              ),
-            ],
-            onChanged: (value) => setState(() {
-              _kind = value == 'income'
-                  ? TransactionKind.income
-                  : value == 'expense'
-                  ? TransactionKind.expense
-                  : null;
-            }),
-          ),
-          const SizedBox(height: 12),
-          accounts.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (error, stack) =>
-                Text('${strings.couldNotLoadAccounts} $error'),
-            data: (values) => DropdownButtonFormField<String>(
-              initialValue: _accountId ?? '',
-              decoration: InputDecoration(labelText: strings.filterAccount),
-              items: [
-                DropdownMenuItem(value: '', child: Text(strings.allAccounts)),
-                for (final account in values)
-                  DropdownMenuItem(
-                    value: account.id,
-                    child: Text(account.name),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    strings.filterTransactions,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
-              ],
-              onChanged: (value) => setState(
-                () =>
-                    _accountId = value == null || value.isEmpty ? null : value,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          categories.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (error, stack) =>
-                Text('${strings.couldNotLoadCategories} $error'),
-            data: (values) => DropdownButtonFormField<String>(
-              initialValue: _categoryId ?? '',
-              decoration: InputDecoration(labelText: strings.filterCategory),
-              items: [
-                DropdownMenuItem(
-                  value: '',
-                  child: Text(strings.allCategoriesFilter),
-                ),
-                for (final category in values)
-                  DropdownMenuItem(
-                    value: category.id,
-                    child: Text(
-                      category.nameFor(
-                        Localizations.localeOf(context).languageCode,
+                  const SizedBox(height: 16),
+                  accounts.when(
+                    loading: () => const LinearProgressIndicator(),
+                    error: (error, stack) =>
+                        Text('${strings.couldNotLoadAccounts} $error'),
+                    data: (values) => DropdownButtonFormField<String>(
+                      initialValue: _accountId ?? '',
+                      decoration: InputDecoration(labelText: strings.filterAccount),
+                      items: [
+                        DropdownMenuItem(value: '', child: Text(strings.allAccounts)),
+                        for (final account in values)
+                          DropdownMenuItem(
+                            value: account.id,
+                            child: Text(account.name),
+                          ),
+                      ],
+                      onChanged: (value) => setSheetState(
+                        () => _accountId =
+                            value == null || value.isEmpty ? null : value,
                       ),
                     ),
                   ),
-              ],
-              onChanged: (value) => setState(
-                () =>
-                    _categoryId = value == null || value.isEmpty ? null : value,
+                  const SizedBox(height: 12),
+                  categories.when(
+                    loading: () => const LinearProgressIndicator(),
+                    error: (error, stack) =>
+                        Text('${strings.couldNotLoadCategories} $error'),
+                    data: (values) => DropdownButtonFormField<String>(
+                      initialValue: _categoryId ?? '',
+                      decoration: InputDecoration(labelText: strings.filterCategory),
+                      items: [
+                        DropdownMenuItem(
+                          value: '',
+                          child: Text(strings.allCategoriesFilter),
+                        ),
+                        for (final category in values)
+                          DropdownMenuItem(
+                            value: category.id,
+                            child: Text(
+                              category.nameFor(
+                                Localizations.localeOf(context).languageCode,
+                              ),
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) => setSheetState(
+                        () => _categoryId =
+                            value == null || value.isEmpty ? null : value,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: _currencyCode ?? '',
+                    decoration: InputDecoration(labelText: strings.filterCurrency),
+                    items: [
+                      DropdownMenuItem(value: '', child: Text(strings.allTransactions)),
+                      for (final code in currencyCodes)
+                        DropdownMenuItem(
+                          value: code,
+                          child: Text(strings.currencyName(code)),
+                        ),
+                    ],
+                    onChanged: (value) => setSheetState(
+                      () => _currencyCode =
+                          value == null || value.isEmpty ? null : value,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _minimumController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: InputDecoration(
+                            labelText: strings.filterMinimumAmount,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          controller: _maximumController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: InputDecoration(
+                            labelText: strings.filterMaximumAmount,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      await _chooseDateRange(calendarSystem);
+                      setSheetState(() {});
+                    },
+                    icon: const Icon(EneftyIcons.calendar_outline),
+                    label: Text(_dateRangeLabel(strings, calendarSystem)),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            _applyFilters(strings);
+                          },
+                          child: Text(strings.applyFilters),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: () {
+                          setSheetState(() => _clearFilters());
+                          Navigator.pop(context);
+                          _applyFilters(strings);
+                        },
+                        child: Text(strings.clearFilters),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _currencyCode ?? '',
-            decoration: InputDecoration(labelText: strings.filterCurrency),
-            items: [
-              DropdownMenuItem(value: '', child: Text(strings.allTransactions)),
-              for (final code in currencyCodes)
-                DropdownMenuItem(
-                  value: code,
-                  child: Text(strings.currencyName(code)),
-                ),
-            ],
-            onChanged: (value) => setState(
-              () =>
-                  _currencyCode = value == null || value.isEmpty ? null : value,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _minimumController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: strings.filterMinimumAmount,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextField(
-                  controller: _maximumController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: strings.filterMaximumAmount,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => _chooseDateRange(calendarSystem),
-            icon: const Icon(EneftyIcons.calendar_outline),
-            label: Text(_dateRangeLabel(strings, calendarSystem)),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => _applyFilters(strings),
-                  child: Text(strings.applyFilters),
-                ),
-              ),
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: () => _clearFilters(),
-                child: Text(strings.clearFilters),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -319,67 +366,20 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
 
   Future<void> _chooseDateRange(CalendarSystem calendarSystem) async {
     final now = DateTime.now();
-    final start = await showAppDatePicker(
+    final picked = await showDateRangePicker(
       context: context,
-      calendarSystem: calendarSystem,
-      initialDate: _fromDate ?? now,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(now.year + 2, 12, 31),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 5),
+      initialDateRange: _fromDate != null && _toDate != null
+          ? DateTimeRange(start: _fromDate!, end: _toDate!)
+          : null,
     );
-    if (start == null || !mounted) return;
-    final end = await showAppDatePicker(
-      context: context,
-      calendarSystem: calendarSystem,
-      initialDate: _toDate != null && !_toDate!.isBefore(start)
-          ? _toDate!
-          : start,
-      firstDate: start,
-      lastDate: DateTime(now.year + 2, 12, 31),
-    );
-    if (end == null || !mounted) return;
-    setState(() {
-      _fromDate = DateTime(start.year, start.month, start.day);
-      _toDate = DateTime(end.year, end.month, end.day);
-    });
-  }
-
-  Future<void> _applyFilters(AppStrings strings) async {
-    final minimumText = _minimumController.text.trim();
-    final maximumText = _maximumController.text.trim();
-    final hasAmountFilter = minimumText.isNotEmpty || maximumText.isNotEmpty;
-    if (hasAmountFilter && _currencyCode == null) {
-      _showMessage(strings.filterAmountNeedsCurrency);
-      return;
+    if (picked != null) {
+      setState(() {
+        _fromDate = picked.start;
+        _toDate = picked.end;
+      });
     }
-    final scale = _currencyCode == null ? 0 : minorUnitScaleFor(_currencyCode!);
-    final minimum = minimumText.isEmpty
-        ? null
-        : parseLocalizedAmountMinor(minimumText, scale: scale);
-    final maximum = maximumText.isEmpty
-        ? null
-        : parseLocalizedAmountMinor(maximumText, scale: scale);
-    if ((minimumText.isNotEmpty && (minimum == null || minimum < 1)) ||
-        (maximumText.isNotEmpty && (maximum == null || maximum < 1)) ||
-        (minimum != null && maximum != null && minimum > maximum)) {
-      _showMessage(strings.filterAmountInvalid);
-      return;
-    }
-    setState(() {
-      _activeFilter = TransactionHistoryFilter(
-        query: _queryController.text,
-        kind: _kind,
-        accountId: _accountId,
-        categoryId: _categoryId,
-        currencyCode: _currencyCode,
-        fromDate: _fromDate,
-        toDate: _toDate,
-        minimumAmountMinor: minimum,
-        maximumAmountMinor: maximum,
-        limit: _pageSize,
-      );
-      _additionalItems.clear();
-      _hasMore = true;
-    });
   }
 
   void _clearFilters() {
@@ -397,6 +397,75 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
       _additionalItems.clear();
       _hasMore = true;
     });
+  }
+
+  void _applyFilters(AppStrings strings) {
+    final minimumText = _minimumController.text.trim();
+    final maximumText = _maximumController.text.trim();
+    final currency = _currencyCode ?? 'IRR';
+
+    int? minMinor;
+    if (minimumText.isNotEmpty) {
+      final parsed = parseLocalizedAmountMinor(
+        minimumText,
+        scale: minorUnitScaleFor(currency),
+      );
+      if (parsed == null || parsed < 0) {
+        _showMessage(strings.filterAmountInvalid);
+        return;
+      }
+      minMinor = parsed;
+    }
+
+    int? maxMinor;
+    if (maximumText.isNotEmpty) {
+      final parsed = parseLocalizedAmountMinor(
+        maximumText,
+        scale: minorUnitScaleFor(currency),
+      );
+      if (parsed == null || parsed < 0) {
+        _showMessage(strings.filterAmountInvalid);
+        return;
+      }
+      maxMinor = parsed;
+    }
+
+    if (minMinor != null && maxMinor != null && minMinor > maxMinor) {
+      _showMessage(strings.filterAmountInvalid);
+      return;
+    }
+
+    if (_fromDate != null &&
+        _toDate != null &&
+        _fromDate!.isAfter(_toDate!)) {
+      _showMessage(strings.filterAmountInvalid);
+      return;
+    }
+
+    setState(() {
+      _additionalItems.clear();
+      _hasMore = true;
+      _activeFilter = TransactionHistoryFilter(
+        query: _queryController.text.trim().isEmpty
+            ? null
+            : _queryController.text.trim(),
+        kind: _kind,
+        accountId: _accountId,
+        categoryId: _categoryId,
+        currencyCode: _currencyCode,
+        minimumAmountMinor: minMinor,
+        maximumAmountMinor: maxMinor,
+        fromDate: _fromDate,
+        toDate: _toDate,
+        limit: _pageSize,
+      );
+    });
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _loadMore() async {
@@ -432,11 +501,5 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     } finally {
       if (mounted) setState(() => _isLoadingMore = false);
     }
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
   }
 }

@@ -7,22 +7,34 @@ import '../../../core/dates/app_calendar.dart';
 import '../../../core/dates/calendar_system.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/money_formatter.dart';
+import '../../../core/widgets/app_list_header_bar.dart';
 import '../../dashboard/presentation/widgets/dashboard_empty_state.dart';
 import '../../dashboard/presentation/widgets/dashboard_error_state.dart';
 import '../domain/monthly_budget.dart';
 import '../providers/budget_providers.dart';
 import '../../settings/providers/settings_providers.dart';
 
-class BudgetsScreen extends ConsumerWidget {
+class BudgetsScreen extends ConsumerStatefulWidget {
   const BudgetsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BudgetsScreen> createState() => _BudgetsScreenState();
+}
+
+class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
+  String _filter = 'all'; // 'all', 'active', 'over', 'ended'
+  String _searchQuery = '';
+  String _sortBy = 'month_desc'; // 'month_desc', 'month_asc', 'limit_desc'
+
+  @override
+  Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final budgets = ref.watch(budgetsProvider);
     final calendarSystem =
         ref.watch(appPreferencesProvider).asData?.value.calendarSystem ??
         CalendarSystem.shamsi;
+    final languageCode = Localizations.localeOf(context).languageCode;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(strings.monthlyBudgets),
@@ -52,35 +64,157 @@ class BudgetsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          data: (items) => items.isEmpty
-              ? ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    DashboardEmptyState(
-                      title: strings.noBudgets,
-                      description: strings.createFirstBudget,
+          data: (items) {
+            final filteredItems = items.where((budget) {
+              final monthLabel = formatAppMonth(
+                budget.month,
+                languageCode: languageCode,
+                calendarSystem: calendarSystem,
+              ).toLowerCase();
+              final matchesSearch = _searchQuery.isEmpty ||
+                  monthLabel.contains(_searchQuery.trim().toLowerCase()) ||
+                  budget.currencyCode.toLowerCase().contains(_searchQuery.trim().toLowerCase());
+
+              final totalCap = budget.totalLimitMinor;
+              final actual = budget.totalActualMinor;
+              final isOver = totalCap != null && actual > totalCap;
+
+              bool matchesFilter = true;
+              if (_filter == 'active') {
+                matchesFilter = !budget.isArchived && !budget.isEnded;
+              } else if (_filter == 'over') {
+                matchesFilter = isOver;
+              } else if (_filter == 'ended') {
+                matchesFilter = budget.isArchived || budget.isEnded;
+              }
+
+              return matchesSearch && matchesFilter;
+            }).toList();
+
+            filteredItems.sort((a, b) {
+              if (_sortBy == 'month_desc') {
+                return b.month.compareTo(a.month);
+              } else if (_sortBy == 'month_asc') {
+                return a.month.compareTo(b.month);
+              } else {
+                final limitA = a.totalLimitMinor ?? 0;
+                final limitB = b.totalLimitMinor ?? 0;
+                return limitB.compareTo(limitA);
+              }
+            });
+
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              children: [
+                AppListHeaderBar<String>(
+                  searchHint: strings.isPersian
+                      ? 'جستجوی بودجه...'
+                      : 'Search budgets...',
+                  searchQuery: _searchQuery,
+                  onSearchChanged: (value) =>
+                      setState(() => _searchQuery = value),
+                  onSortPressed: () => _showSortSheet(context),
+                  hasActiveSort: _sortBy != 'month_desc',
+                  filterOptions: [
+                    FilterChipOption(
+                      label: strings.allCategories,
+                      value: 'all',
+                    ),
+                    FilterChipOption(
+                      label: strings.isPersian ? 'فعال' : 'Active',
+                      value: 'active',
+                    ),
+                    FilterChipOption(
+                      label: strings.isPersian ? 'تجاوز از بودجه' : 'Over Budget',
+                      value: 'over',
+                    ),
+                    FilterChipOption(
+                      label: strings.isPersian ? 'پایان یافته' : 'Ended',
+                      value: 'ended',
                     ),
                   ],
-                )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                  children: [
-                    for (final budget in items)
-                      _BudgetCard(
-                        budget: budget,
-                        calendarSystem: calendarSystem,
-                        onEdit: budget.isArchived
-                            ? null
-                            : () => context.push('/budgets/${budget.id}/edit'),
-                        onArchive: budget.isArchived
-                            ? null
-                            : () => _archiveBudget(context, ref, budget),
-                      ),
-                  ],
+                  selectedFilter: _filter,
+                  onFilterSelected: (value) =>
+                      setState(() => _filter = value),
                 ),
+                const SizedBox(height: 16),
+                if (filteredItems.isEmpty)
+                  DashboardEmptyState(
+                    title: strings.noBudgets,
+                    description: strings.createFirstBudget,
+                  )
+                else
+                  for (final budget in filteredItems)
+                    _BudgetCard(
+                      budget: budget,
+                      calendarSystem: calendarSystem,
+                      onEdit: budget.isArchived
+                          ? null
+                          : () => context.push('/budgets/${budget.id}/edit'),
+                      onArchive: budget.isArchived
+                          ? null
+                          : () => _archiveBudget(context, ref, budget),
+                    ),
+              ],
+            );
+          },
         ),
       ),
     );
+  }
+
+  Future<void> _showSortSheet(BuildContext context) async {
+    final strings = AppStrings.of(context);
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(
+                strings.isPersian ? 'جدیدترین ماه' : 'Newest Month',
+              ),
+              trailing: _sortBy == 'month_desc'
+                  ? Icon(
+                      EneftyIcons.tick_circle_bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    )
+                  : null,
+              onTap: () => Navigator.pop(context, 'month_desc'),
+            ),
+            ListTile(
+              title: Text(
+                strings.isPersian ? 'قدیمی‌ترین ماه' : 'Oldest Month',
+              ),
+              trailing: _sortBy == 'month_asc'
+                  ? Icon(
+                      EneftyIcons.tick_circle_bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    )
+                  : null,
+              onTap: () => Navigator.pop(context, 'month_asc'),
+            ),
+            ListTile(
+              title: Text(
+                strings.isPersian ? 'بیشترین سقف بودجه' : 'Highest Limit',
+              ),
+              trailing: _sortBy == 'limit_desc'
+                  ? Icon(
+                      EneftyIcons.tick_circle_bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    )
+                  : null,
+              onTap: () => Navigator.pop(context, 'limit_desc'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (selected != null && mounted) {
+      setState(() => _sortBy = selected);
+    }
   }
 
   Future<void> _archiveBudget(
