@@ -226,7 +226,7 @@ void main() {
     );
     await tester.scrollUntilVisible(
       find.text('Portfolio'),
-      200,
+      400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('Portfolio'));
@@ -236,7 +236,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Tracked assets estimate'),
-      200,
+      400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('Tracked assets estimate'));

@@ -201,7 +201,7 @@ void main() {
     );
     await tester.scrollUntilVisible(
       find.text('تنظیمات'),
-      250,
+      400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('تنظیمات'));

@@ -23,6 +23,7 @@ import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/transactions/domain/transaction_kind.dart';
 import '../../features/transactions/presentation/transaction_form_screen.dart';
 import '../../features/transactions/presentation/transaction_correction_screen.dart';
+import '../../features/transactions/presentation/transaction_list_screen.dart';
 import '../../features/transfers/presentation/transfer_form_screen.dart';
 import '../navigation/main_navigation_shell.dart';
 
@@ -178,6 +179,16 @@ GoRouter createAppRouter() => GoRouter(
             : TransactionKind.expense;
         return TransactionFormScreen(kind: kind);
       },
+    ),
+    GoRoute(
+      path: '/expenses',
+      builder: (context, state) =>
+          const TransactionListScreen(kind: TransactionKind.expense),
+    ),
+    GoRoute(
+      path: '/income',
+      builder: (context, state) =>
+          const TransactionListScreen(kind: TransactionKind.income),
     ),
     GoRoute(
       path: '/transfers/new',

@@ -248,6 +248,19 @@ class AppStrings {
   String get categoriesDescription => isPersian
       ? 'مدیریت دسته‌های درآمد و هزینه'
       : 'Organize income and expense';
+  String get manageExpenses =>
+      isPersian ? 'مدیریت هزینه‌ها' : 'Manage expenses';
+  String get manageIncome =>
+      isPersian ? 'مدیریت درآمدها' : 'Manage income';
+  String get expensesDescription =>
+      isPersian ? 'مشاهده و فیلتر هزینه‌ها' : 'View and filter expenses';
+  String get incomeDescription =>
+      isPersian ? 'مشاهده و فیلتر درآمدها' : 'View and filter income';
+  String get sortBy => isPersian ? 'مرتب‌سازی' : 'Sort by';
+  String get sortNewest => isPersian ? 'جدیدترین' : 'Newest';
+  String get sortOldest => isPersian ? 'قدیمی‌ترین' : 'Oldest';
+  String get sortHighest => isPersian ? 'بیشترین مبلغ' : 'Highest amount';
+  String get sortLowest => isPersian ? 'کمترین مبلغ' : 'Lowest amount';
   String get addCategory => isPersian ? 'افزودن دسته‌بندی' : 'Add category';
   String get editCategory => isPersian ? 'ویرایش دسته‌بندی' : 'Edit category';
   String get categoryNameFa => isPersian ? 'نام فارسی' : 'Persian name';

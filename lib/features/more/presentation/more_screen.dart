@@ -68,6 +68,20 @@ class MoreScreen extends StatelessWidget {
                 onTap: () => context.push('/net-worth'),
                 availabilityLabel: strings.netWorth,
               ),
+              MoreMenuTile(
+                icon: EneftyIcons.arrow_down_outline,
+                title: strings.expense,
+                subtitle: strings.expensesDescription,
+                onTap: () => context.push('/expenses'),
+                availabilityLabel: strings.comingSoon,
+              ),
+              MoreMenuTile(
+                icon: EneftyIcons.arrow_up_outline,
+                title: strings.income,
+                subtitle: strings.incomeDescription,
+                onTap: () => context.push('/income'),
+                availabilityLabel: strings.comingSoon,
+              ),
             ],
           ),
           MoreMenuSection(
