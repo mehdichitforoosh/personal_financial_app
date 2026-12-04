@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 import '../../../../core/dates/app_calendar.dart';
 import '../../../../core/dates/calendar_system.dart';
 import '../../../../core/localizations/app_strings.dart';
+import '../../../../core/money/money_formatter.dart';
 import '../../../transactions/domain/transaction_report.dart';
 import '../report_strings.dart';
 
 class ReportCashFlowChart extends StatelessWidget {
   const ReportCashFlowChart({
     required this.periods,
+    required this.currencyCode,
     required this.granularity,
     required this.calendarSystem,
     required this.languageCode,
@@ -19,6 +21,7 @@ class ReportCashFlowChart extends StatelessWidget {
   });
 
   final List<ReportPeriodTotals> periods;
+  final String currencyCode;
   final ReportGranularity granularity;
   final CalendarSystem calendarSystem;
   final String languageCode;
@@ -51,7 +54,34 @@ class ReportCashFlowChart extends StatelessWidget {
               maxY: maxY,
               minY: 0,
               alignment: BarChartAlignment.spaceAround,
-              barTouchData: BarTouchData(enabled: false),
+              barTouchData: BarTouchData(
+                enabled: true,
+                touchTooltipData: BarTouchTooltipData(
+                  getTooltipColor: (_) => theme.colorScheme.inverseSurface,
+                  getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                    final isIncome = rodIndex == 0;
+                    final label = isIncome
+                        ? strings.reportIncomeLegend
+                        : strings.reportExpenseLegend;
+                    final amountMinor = isIncome
+                        ? periods[group.x].incomeMinor
+                        : periods[group.x].expenseMinor;
+                    final formatted = MoneyFormatter.format(
+                      amountMinor: amountMinor,
+                      currencyCode: currencyCode,
+                      languageCode: languageCode,
+                    );
+                    return BarTooltipItem(
+                      '$label\n$formatted',
+                      TextStyle(
+                        color: theme.colorScheme.onInverseSurface,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    );
+                  },
+                ),
+              ),
               gridData: FlGridData(
                 drawVerticalLine: false,
                 getDrawingHorizontalLine: (_) => FlLine(

@@ -47,19 +47,31 @@ class ReportExpensePieChart extends StatelessWidget {
     return Column(
       children: [
         SizedBox(
-          height: 190,
+          height: 200,
           child: PieChart(
             PieChartData(
-              centerSpaceRadius: 35,
+              centerSpaceRadius: 40,
               sectionsSpace: 2,
               sections: [
                 for (var index = 0; index < expenses.length; index++)
-                  PieChartSectionData(
-                    value: expenses[index].amountMinor.toDouble(),
-                    color: colors[index % colors.length],
-                    radius: 54,
-                    showTitle: false,
-                  ),
+                  () {
+                    final value = expenses[index].amountMinor.toDouble();
+                    final percentage = total > 0 ? (value / total * 100) : 0.0;
+                    final showLabel = percentage >= 5;
+                    return PieChartSectionData(
+                      value: value,
+                      color: colors[index % colors.length],
+                      radius: 58,
+                      title: showLabel
+                          ? '${localizeNumber(percentage.round(), languageCode)}%'
+                          : '',
+                      titleStyle: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    );
+                  }(),
               ],
             ),
           ),

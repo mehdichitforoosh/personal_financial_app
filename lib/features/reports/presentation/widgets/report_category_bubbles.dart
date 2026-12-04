@@ -2,9 +2,11 @@ import 'dart:math';
 import 'package:enefty_icons/enefty_icons.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/localizations/app_strings.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../core/utils/farsi_digits.dart';
 import '../../../transactions/domain/transaction_report.dart';
+import '../report_strings.dart';
 
 class ReportCategoryBubbles extends StatelessWidget {
   const ReportCategoryBubbles({
@@ -80,7 +82,7 @@ class ReportCategoryBubbles extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Expenses',
+                    AppStrings.of(context).reportExpenseBreakdown,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),

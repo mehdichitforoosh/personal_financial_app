@@ -201,6 +201,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           title: strings.reportCashFlow,
           child: ReportCashFlowChart(
             periods: periods,
+            currencyCode: currencyCode,
             granularity: _granularity,
             calendarSystem: calendarSystem,
             languageCode: languageCode,
