@@ -9,6 +9,8 @@ class MoreMenuTile extends StatelessWidget {
     required this.onTap,
     required this.availabilityLabel,
     this.isAvailable = true,
+    this.backgroundColor,
+    this.iconColor,
     super.key,
   });
 
@@ -18,6 +20,8 @@ class MoreMenuTile extends StatelessWidget {
   final VoidCallback? onTap;
   final String availabilityLabel;
   final bool isAvailable;
+  final Color? backgroundColor;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -26,8 +30,8 @@ class MoreMenuTile extends StatelessWidget {
       enabled: isAvailable,
       onTap: onTap,
       leading: CircleAvatar(
-        backgroundColor: colors.primaryContainer,
-        child: Icon(icon, color: colors.onPrimaryContainer),
+        backgroundColor: backgroundColor ?? colors.primaryContainer,
+        child: Icon(icon, color: iconColor ?? colors.onPrimaryContainer),
       ),
       title: Text(title),
       subtitle: Text(subtitle),
