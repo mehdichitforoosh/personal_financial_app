@@ -242,14 +242,18 @@ class _HoldingFormScreenState extends ConsumerState<HoldingFormScreen> {
             const SizedBox(height: 8),
             Text(strings.noProfitLossDisclosure),
             const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _saving ? null : () => _save(asset),
-              child: _saving
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(strings.save),
+            SizedBox(
+              width: double.infinity,
+              height: 50.0,
+              child: FilledButton(
+                onPressed: _saving ? null : () => _save(asset),
+                child: _saving
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(strings.save),
+              ),
             ),
           ],
         ),

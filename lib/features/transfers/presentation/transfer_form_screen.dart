@@ -194,16 +194,20 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
               decoration: InputDecoration(labelText: strings.note),
             ),
             const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _isSaving || destination == null
-                  ? null
-                  : () => _save(source, destination),
-              child: _isSaving
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(strings.transfer),
+            SizedBox(
+              width: double.infinity,
+              height: 50.0,
+              child: FilledButton(
+                onPressed: _isSaving || destination == null
+                    ? null
+                    : () => _save(source, destination),
+                child: _isSaving
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(strings.transfer),
+              ),
             ),
           ],
         ),

@@ -71,7 +71,6 @@ class AccountBalanceCard extends StatelessWidget {
                     child: Text(strings.archiveAccount),
                   ),
                 ],
-                icon: const Icon(EneftyIcons.more_circle_outline),
               ),
           ],
         ),

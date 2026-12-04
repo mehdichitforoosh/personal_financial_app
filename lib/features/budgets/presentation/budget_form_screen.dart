@@ -222,15 +222,19 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _isSaving ? null : () => _save(expenseCategories),
-                child: _isSaving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(strings.save),
+              SizedBox(
+                width: double.infinity,
+                height: 50.0,
+                child: FilledButton(
+                  onPressed: _isSaving ? null : () => _save(expenseCategories),
+                  child: _isSaving
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(strings.save),
+                ),
               ),
             ],
           ),

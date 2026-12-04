@@ -117,14 +117,18 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
                     setState(() => _type = selection.single),
               ),
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _isSaving ? null : _save,
-                child: _isSaving
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(strings.save),
+              SizedBox(
+                width: double.infinity,
+                height: 50.0,
+                child: FilledButton(
+                  onPressed: _isSaving ? null : _save,
+                  child: _isSaving
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(strings.save),
+                ),
               ),
             ],
           ),

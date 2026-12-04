@@ -164,14 +164,18 @@ class _ValuationFormScreenState extends ConsumerState<ValuationFormScreen> {
                   : 'A valuation changes only the estimate and does not post a cash-account movement.',
             ),
             const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _saving ? null : () => _save(asset),
-              child: _saving
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(strings.save),
+            SizedBox(
+              width: double.infinity,
+              height: 50.0,
+              child: FilledButton(
+                onPressed: _saving ? null : () => _save(asset),
+                child: _saving
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(strings.save),
+              ),
             ),
           ],
         ),
