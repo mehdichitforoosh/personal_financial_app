@@ -48,9 +48,9 @@ class DashboardBudgetProgress extends ConsumerWidget {
                       children: [
                         Text(strings.noCurrentBudget),
                         const SizedBox(height: 8),
-                        OutlinedButton.icon(
+                        FilledButton.tonalIcon(
                           onPressed: () => context.push('/budgets'),
-                          icon: const Icon(EneftyIcons.chart_2_outline),
+                          icon: const Icon(EneftyIcons.note_outline),
                           label: Text(strings.manageBudgets),
                         ),
                       ],

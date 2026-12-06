@@ -86,7 +86,7 @@ class MoreScreen extends StatelessWidget {
                 iconColor: reportsIcon,
               ),
               MoreMenuTile(
-                icon: EneftyIcons.receipt_item_outline,
+                icon: EneftyIcons.note_outline,
                 title: strings.budgets,
                 subtitle: strings.budgetsDescription,
                 onTap: () => context.push('/budgets'),
