@@ -163,7 +163,9 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
                 ),
                 decoration: InputDecoration(
                   labelText: strings.totalLimit,
-                  suffixText: _currencyCode,
+                  suffixText: strings.isPersian
+                      ? strings.currencyName(_currencyCode ?? 'IRR')
+                      : _currencyCode,
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) return null;
@@ -305,7 +307,9 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
             ),
             decoration: InputDecoration(
               labelText: '${strings.categoryLimits} ${index + 1}',
-              suffixText: _currencyCode,
+              suffixText: strings.isPersian
+                  ? strings.currencyName(_currencyCode ?? 'IRR')
+                  : _currencyCode,
             ),
             validator: (value) {
               final amount = _parseAmount(value ?? '');

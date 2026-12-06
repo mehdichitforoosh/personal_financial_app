@@ -87,7 +87,9 @@ class TransactionSplitEditor extends StatelessWidget {
             validator: amountValidator,
             decoration: InputDecoration(
               labelText: '${strings.splitAmount} ${index + 1}',
-              suffixText: currencyCode,
+              suffixText: strings.isPersian
+                  ? strings.currencyName(currencyCode)
+                  : currencyCode,
             ),
           ),
           const SizedBox(height: 12),

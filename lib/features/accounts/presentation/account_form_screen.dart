@@ -199,7 +199,9 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                   onFieldSubmitted: (_) => _save(),
                   decoration: InputDecoration(
                     labelText: strings.openingBalance(currencyCode),
-                    suffixText: currencyCode,
+                    suffixText: strings.isPersian
+                        ? strings.currencyName(currencyCode)
+                        : currencyCode,
                   ),
                   validator: (value) =>
                       parseLocalizedAmountMinor(

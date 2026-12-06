@@ -29,7 +29,9 @@ class TransactionAmountField extends StatelessWidget {
       validator: validator,
       decoration: InputDecoration(
         labelText: label ?? strings.amount,
-        suffixText: currencyCode,
+        suffixText: strings.isPersian
+            ? strings.currencyName(currencyCode)
+            : currencyCode,
       ),
     );
   }

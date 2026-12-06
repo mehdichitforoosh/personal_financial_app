@@ -165,11 +165,11 @@ class AppStrings {
       isPersian ? 'تراکنش ثبت شد.' : 'Transaction saved.';
   String get accountName => isPersian ? 'نام حساب' : 'Account name';
   String openingBalance(String currencyCode) => isPersian
-      ? 'موجودی اولیه ($currencyCode)'
-      : 'Opening balance ($currencyCode)';
+      ? 'موجودی اولیه'
+      : 'Opening balance';
   String get accountType => isPersian ? 'نوع حساب' : 'Account type';
   String get currency => isPersian ? 'واحد پول' : 'Currency';
-  String get bank => isPersian ? 'بانکی' : 'Bank';
+  String get bank => isPersian ? 'بانک' : 'Bank';
   String get cash => isPersian ? 'نقدی' : 'Cash';
   String get savings => isPersian ? 'پس‌انداز' : 'Savings';
   String get wallet => isPersian ? 'کیف پول' : 'Wallet';

@@ -96,7 +96,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                       value: null,
                     ),
                     FilterChipOption(
-                      label: strings.isPersian ? 'بانکی' : 'Bank',
+                      label: strings.isPersian ? 'بانک' : 'Bank',
                       value: AccountType.bank,
                     ),
                     FilterChipOption(
