@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/money_formatter.dart';
 import '../../../core/widgets/app_list_header_bar.dart';
+import '../../dashboard/presentation/widgets/dashboard_empty_state.dart';
 import '../domain/portfolio_models.dart';
 import '../providers/portfolio_providers.dart';
 
@@ -111,23 +112,10 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
               ),
               const SizedBox(height: 16),
               if (filteredItems.isEmpty)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(EneftyIcons.chart_2_outline, size: 44),
-                        const SizedBox(height: 12),
-                        Text(strings.noAssets),
-                        const SizedBox(height: 8),
-                        Text(
-                          strings.portfolioEmptyHint,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
+                DashboardEmptyState(
+                  title: strings.noAssets,
+                  description: strings.portfolioEmptyHint,
+                  icon: EneftyIcons.trend_up_outline,
                 )
               else
                 for (final asset in filteredItems)

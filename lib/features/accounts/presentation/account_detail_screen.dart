@@ -126,6 +126,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                       return DashboardEmptyState(
                         title: strings.noTransactions,
                         description: strings.accountHistoryEmpty,
+                        icon: EneftyIcons.wallet_2_outline,
                       );
                     }
                     return Column(

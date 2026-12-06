@@ -121,6 +121,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                   DashboardEmptyState(
                     title: strings.noAccounts,
                     description: strings.createFirstAccount,
+                    icon: EneftyIcons.wallet_2_outline,
                   )
                 else
                   AccountsList(

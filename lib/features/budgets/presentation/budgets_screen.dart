@@ -142,6 +142,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
                   DashboardEmptyState(
                     title: strings.noBudgets,
                     description: strings.createFirstBudget,
+                    icon: EneftyIcons.note_outline,
                   )
                 else
                   for (final budget in filteredItems)

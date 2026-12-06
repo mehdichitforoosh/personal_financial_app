@@ -150,6 +150,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   return DashboardEmptyState(
                     title: strings.noMatchingTransactions,
                     description: strings.addFirstTransaction,
+                    icon: EneftyIcons.activity_outline,
                   );
                 }
                 return Column(

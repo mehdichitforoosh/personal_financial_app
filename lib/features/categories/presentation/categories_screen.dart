@@ -110,6 +110,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                   DashboardEmptyState(
                     title: strings.noCategories,
                     description: strings.categoriesDescription,
+                    icon: EneftyIcons.category_2_outline,
                   )
                 else
                   ..._buildCategoryGroups(context, filteredItems),

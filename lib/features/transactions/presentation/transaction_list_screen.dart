@@ -167,9 +167,13 @@ class _TransactionListScreenState extends ConsumerState<TransactionListScreen> {
                 }
 
                 if (sortedItems.isEmpty) {
+                  final emptyIcon = widget.kind == TransactionKind.income
+                      ? EneftyIcons.money_recive_outline
+                      : EneftyIcons.money_send_outline;
                   return DashboardEmptyState(
                     title: strings.noTransactions,
                     description: strings.addFirstTransaction,
+                    icon: emptyIcon,
                   );
                 }
                 return ActivityTransactionList(

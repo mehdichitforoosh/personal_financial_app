@@ -5,11 +5,13 @@ class DashboardEmptyState extends StatelessWidget {
   const DashboardEmptyState({
     required this.title,
     required this.description,
+    this.icon,
     super.key,
   });
 
   final String title;
   final String description;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +21,7 @@ class DashboardEmptyState extends StatelessWidget {
         child: Column(
           children: [
             Icon(
-              EneftyIcons.wallet_2_outline,
+              icon ?? EneftyIcons.wallet_2_outline,
               size: 40,
               color: Theme.of(context).colorScheme.primary,
             ),
