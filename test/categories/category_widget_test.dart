@@ -65,33 +65,31 @@ void main() {
 
     await tester.tap(find.text('افزودن دسته‌بندی'));
     await tester.pumpAndSettle();
-    expect(find.text('نام فارسی'), findsOneWidget);
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'آموزش');
-    await tester.enterText(fields.at(1), 'Learning');
+    expect(find.text('نام دسته‌بندی'), findsOneWidget);
+    final field = find.byType(TextFormField);
+    await tester.enterText(field, 'آموزش');
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
 
     final created = repository.categories.singleWhere(
       (category) => category.nameFa == 'آموزش',
     );
-    expect(created.nameEn, 'Learning');
+    expect(created.nameEn, 'آموزش');
     expect(find.text('آموزش'), findsOneWidget);
 
     await tester.tap(find.byTooltip('اقدامات دسته‌بندی'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ویرایش دسته‌بندی'));
     await tester.pumpAndSettle();
-    final editFields = find.byType(TextFormField);
-    await tester.enterText(editFields.at(0), 'یادگیری');
-    await tester.enterText(editFields.at(1), 'Study');
+    final editField = find.byType(TextFormField);
+    await tester.enterText(editField, 'یادگیری');
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
     expect(
       repository.categories
           .singleWhere((category) => category.id == created.id)
           .nameEn,
-      'Study',
+      'یادگیری',
     );
     expect(find.text('یادگیری'), findsOneWidget);
 
@@ -114,7 +112,7 @@ void main() {
     expect(find.text('بایگانی‌شده'), findsOneWidget);
   });
 
-  testWidgets('requires both localized names', (tester) async {
+  testWidgets('requires category name', (tester) async {
     final router = GoRouter(
       initialLocation: '/category',
       routes: [
@@ -142,7 +140,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
-    expect(find.text('نام فارسی و انگلیسی را وارد کنید.'), findsNWidgets(2));
+    expect(find.text('نام دسته‌بندی را وارد کنید.'), findsOneWidget);
   });
 
   testWidgets('shows a localized duplicate-name validation error', (
@@ -153,7 +151,7 @@ void main() {
       const Category(
         id: 'existing-custom',
         nameFa: 'قبوض',
-        nameEn: 'Bills',
+        nameEn: 'قبوض',
         type: CategoryType.expense,
         isSystem: false,
         isArchived: false,
@@ -185,9 +183,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'قبوض دیگر');
-    await tester.enterText(fields.at(1), ' bills ');
+    final field = find.byType(TextFormField);
+    await tester.enterText(field, ' قبوض ');
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
 

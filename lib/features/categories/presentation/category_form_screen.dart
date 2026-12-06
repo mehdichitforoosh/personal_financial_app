@@ -19,16 +19,14 @@ class CategoryFormScreen extends ConsumerStatefulWidget {
 
 class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameFaController = TextEditingController();
-  final _nameEnController = TextEditingController();
+  final _nameController = TextEditingController();
   CategoryType _type = CategoryType.expense;
   bool _isSaving = false;
   bool _editInitialized = false;
 
   @override
   void dispose() {
-    _nameFaController.dispose();
-    _nameEnController.dispose();
+    _nameController.dispose();
     super.dispose();
   }
 
@@ -54,8 +52,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
       }
       final category = categoryAsync.value!;
       if (!_editInitialized) {
-        _nameFaController.text = category.nameFa;
-        _nameEnController.text = category.nameEn;
+        _nameController.text = category.nameFor(Localizations.localeOf(context).languageCode);
         _type = category.type;
         _editInitialized = true;
       }
@@ -83,49 +80,14 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Card(
-                margin: EdgeInsets.zero,
-                elevation: 0,
-                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Icon(
-                        EneftyIcons.info_circle_outline,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          strings.isPersian
-                              ? 'دسته‌بندی‌ها برای پشتیبانی از تغییر زبان در برنامه به نام فارسی و انگلیسی نیاز دارند.'
-                              : 'Categories require both Persian and English names to support bilingual display.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
               TextFormField(
-                controller: _nameFaController,
-                textDirection: TextDirection.rtl,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(labelText: strings.categoryNameFa),
-                validator: _validateNames,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _nameEnController,
-                textDirection: TextDirection.ltr,
+                controller: _nameController,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _save(),
-                decoration: InputDecoration(labelText: strings.categoryNameEn),
-                validator: _validateNames,
+                decoration: InputDecoration(labelText: strings.categoryName),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? strings.categoryNameRequired
+                    : null,
               ),
               const SizedBox(height: 20),
               Text(
@@ -179,29 +141,23 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     );
   }
 
-  String? _validateNames(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return AppStrings.of(context).categoryNameRequired;
-    }
-    return null;
-  }
-
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final strings = AppStrings.of(context);
     setState(() => _isSaving = true);
+    final name = _nameController.text.trim();
     try {
       if (widget.categoryId == null) {
         await ref.read(createCategoryProvider)(
-          nameFa: _nameFaController.text,
-          nameEn: _nameEnController.text,
+          nameFa: name,
+          nameEn: name,
           type: _type,
         );
       } else {
         await ref.read(updateCategoryProvider)(
           id: widget.categoryId!,
-          nameFa: _nameFaController.text,
-          nameEn: _nameEnController.text,
+          nameFa: name,
+          nameEn: name,
           type: _type,
         );
       }

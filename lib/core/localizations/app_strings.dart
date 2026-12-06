@@ -261,11 +261,10 @@ class AppStrings {
   String get sortLowest => isPersian ? 'کمترین مبلغ' : 'Lowest amount';
   String get addCategory => isPersian ? 'افزودن دسته‌بندی' : 'Add category';
   String get editCategory => isPersian ? 'ویرایش دسته‌بندی' : 'Edit category';
-  String get categoryNameFa => isPersian ? 'نام فارسی' : 'Persian name';
-  String get categoryNameEn => isPersian ? 'نام انگلیسی' : 'English name';
+  String get categoryName => isPersian ? 'نام دسته‌بندی' : 'Category name';
   String get categoryNameRequired => isPersian
-      ? 'نام فارسی و انگلیسی را وارد کنید.'
-      : 'Enter both Persian and English names.';
+      ? 'نام دسته‌بندی را وارد کنید.'
+      : 'Enter the category name.';
   String get categoryType => isPersian ? 'نوع دسته‌بندی' : 'Category type';
   String get allCategories => isPersian ? 'همه' : 'All';
   String get systemCategory => isPersian ? 'پیش‌فرض' : 'Built-in';
