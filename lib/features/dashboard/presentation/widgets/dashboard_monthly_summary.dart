@@ -105,6 +105,7 @@ class _DashboardMonthlySummaryState
                     const SizedBox(height: 8),
                     ReportCashFlowChart(
                       periods: data.periodsFor(currencyCode),
+                      currencyCode: currencyCode,
                       granularity: ReportGranularity.daily,
                       calendarSystem: calendarSystem,
                       languageCode: languageCode,
