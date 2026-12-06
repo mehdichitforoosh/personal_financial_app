@@ -37,9 +37,7 @@ class MoneyFormatter {
     final amount = '$sign$formattedWhole$fraction';
     final currencyName = switch ((languageCode, currencyCode)) {
       ('fa', 'IRR') => 'ریال',
-      ('fa', 'TOMAN') => 'تومان',
       (_, 'IRR') => 'IRR',
-      (_, 'TOMAN') => 'Toman',
       (_, final code) => code,
     };
     return '$amount $currencyName';

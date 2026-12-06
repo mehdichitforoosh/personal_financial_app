@@ -71,7 +71,7 @@ class SqliteBudgetRepository implements BudgetRepository {
       where: '${CurrencyTable.isActive} = 1',
       orderBy:
           "CASE ${CurrencyTable.code} WHEN 'IRR' THEN 0 "
-          "WHEN 'TOMAN' THEN 1 WHEN 'USD' THEN 2 WHEN 'EUR' THEN 3 ELSE 4 END, "
+          "WHEN 'USD' THEN 1 WHEN 'EUR' THEN 2 ELSE 3 END, "
           '${CurrencyTable.code}',
     );
     return rows.map((row) => row[CurrencyTable.code]! as String).toList();

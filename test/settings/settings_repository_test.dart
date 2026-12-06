@@ -30,7 +30,7 @@ void main() {
     const updated = AppPreferences(
       languageCode: 'en',
       theme: AppThemePreference.dark,
-      baseCurrencyCode: 'TOMAN',
+      baseCurrencyCode: 'USD',
       calendarSystem: CalendarSystem.gregorian,
     );
 
@@ -39,7 +39,7 @@ void main() {
 
     expect(loaded.languageCode, 'en');
     expect(loaded.theme, AppThemePreference.dark);
-    expect(loaded.baseCurrencyCode, 'TOMAN');
+    expect(loaded.baseCurrencyCode, 'USD');
     expect(loaded.calendarSystem, CalendarSystem.gregorian);
   });
 

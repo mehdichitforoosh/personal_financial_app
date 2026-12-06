@@ -200,7 +200,7 @@ class _TransactionListScreenState extends ConsumerState<TransactionListScreen> {
     AsyncValue<List<TransactionCategory>> categories,
     CalendarSystem calendarSystem,
   ) async {
-    final currencyCodes = const ['IRR', 'TOMAN', 'USD', 'EUR'];
+    final currencyCodes = const ['IRR', 'USD', 'EUR'];
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

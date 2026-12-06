@@ -30,12 +30,6 @@ void main() {
     final currencies = await database.query(CurrencyTable.tableName);
 
     expect(currencies.map((row) => row[CurrencyTable.code]), contains('IRR'));
-    expect(currencies.map((row) => row[CurrencyTable.code]), contains('TOMAN'));
-    final toman = currencies.singleWhere(
-      (row) => row[CurrencyTable.code] == 'TOMAN',
-    );
-    expect(toman[CurrencyTable.irrEquivalentNumerator], 10);
-    expect(toman[CurrencyTable.irrEquivalentDenominator], 1);
   });
 
   test('creates and reads an account using exact integer amounts', () async {

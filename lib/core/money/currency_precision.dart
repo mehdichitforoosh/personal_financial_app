@@ -1,4 +1,4 @@
-const supportedCurrencyCodes = ['IRR', 'TOMAN', 'USD', 'EUR'];
+const supportedCurrencyCodes = ['IRR', 'USD', 'EUR'];
 
 bool isSupportedCurrencyCode(String currencyCode) =>
     supportedCurrencyCodes.contains(currencyCode);

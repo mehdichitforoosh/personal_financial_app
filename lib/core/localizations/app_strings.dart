@@ -224,13 +224,11 @@ class AppStrings {
   String get settingsSaveError =>
       isPersian ? 'ذخیره تنظیمات انجام نشد.' : 'Could not save setting.';
   String get currencyIrr => isPersian ? 'ریال ایران' : 'Iranian rial';
-  String get currencyToman => isPersian ? 'تومان' : 'Toman';
   String get currencyUsd => isPersian ? 'دلار آمریکا' : 'US dollar';
   String get currencyEur => isPersian ? 'یورو' : 'Euro';
   String currencyName(String code) {
     return switch (code) {
       'IRR' => currencyIrr,
-      'TOMAN' => currencyToman,
       'USD' => currencyUsd,
       'EUR' => currencyEur,
       _ => code,

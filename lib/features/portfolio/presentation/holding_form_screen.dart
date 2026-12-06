@@ -187,7 +187,7 @@ class _HoldingFormScreenState extends ConsumerState<HoldingFormScreen> {
             DropdownButtonFormField<String>(
               initialValue: _costCurrency,
               decoration: InputDecoration(labelText: strings.costCurrency),
-              items: const ['IRR', 'TOMAN', 'USD', 'EUR']
+              items: const ['IRR', 'USD', 'EUR']
                   .map(
                     (value) =>
                         DropdownMenuItem(value: value, child: Text(value)),

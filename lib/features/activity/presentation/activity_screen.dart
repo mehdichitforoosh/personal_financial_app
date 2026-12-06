@@ -182,7 +182,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     AsyncValue<List<TransactionCategory>> categories,
     CalendarSystem calendarSystem,
   ) async {
-    final currencyCodes = const ['IRR', 'TOMAN', 'USD', 'EUR'];
+    final currencyCodes = const ['IRR', 'USD', 'EUR'];
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

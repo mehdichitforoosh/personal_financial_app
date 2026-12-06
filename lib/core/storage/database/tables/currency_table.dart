@@ -38,15 +38,6 @@ class CurrencyTable {
       isActive: 1,
     },
     {
-      code: 'TOMAN',
-      nameFa: 'تومان',
-      nameEn: 'Toman',
-      minorUnitScale: 0,
-      irrEquivalentNumerator: 10,
-      irrEquivalentDenominator: 1,
-      isActive: 1,
-    },
-    {
       code: 'USD',
       nameFa: 'دلار آمریکا',
       nameEn: 'US dollar',

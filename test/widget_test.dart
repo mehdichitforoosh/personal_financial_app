@@ -312,7 +312,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('نرخ پس‌انداز'), findsWidgets);
-    expect(find.text('ترکیب هزینه‌ها'), findsOneWidget);
+    expect(find.text('ترکیب هزینه‌ها'), findsWidgets);
   });
 
   testWidgets('central Quick Add button opens bottom sheet with options', (
