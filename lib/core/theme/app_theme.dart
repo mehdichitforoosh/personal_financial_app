@@ -28,6 +28,19 @@ class AppTheme {
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          textStyle: languageCode == 'fa'
+              ? GoogleFonts.vazirmatn(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                )
+              : const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
@@ -76,6 +89,19 @@ class AppTheme {
         centerTitle: false,
         backgroundColor: Colors.transparent,
         elevation: 0,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          textStyle: languageCode == 'fa'
+              ? GoogleFonts.vazirmatn(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                )
+              : const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
