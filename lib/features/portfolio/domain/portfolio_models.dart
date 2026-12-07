@@ -43,6 +43,9 @@ class Asset {
   final AssetValuation? latestValuation;
   final List<Holding> holdings;
   final List<AssetValuation> valuations;
+
+  String quantityUnitFor(String languageCode) =>
+      localizeNumber(quantityUnit, languageCode);
 }
 
 class Holding {

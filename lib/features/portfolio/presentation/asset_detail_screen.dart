@@ -118,7 +118,7 @@ class AssetDetailScreen extends ConsumerWidget {
         Text(asset.name, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 4),
         Text(
-          '${strings.assetClassName(asset.assetClass)} · ${asset.quantityUnit} · ${asset.valuationCurrencyCode}',
+          '${strings.assetClassName(asset.assetClass)} · ${asset.quantityUnitFor(language)} · ${asset.valuationCurrencyCode}',
         ),
         if (asset.isArchived) ...[
           const SizedBox(height: 12),
@@ -185,7 +185,7 @@ class AssetDetailScreen extends ConsumerWidget {
           ...asset.holdings.map(
             (holding) => ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text('${holding.quantityTextFor(language)} ${asset.quantityUnit}'),
+              title: Text('${holding.quantityTextFor(language)} ${asset.quantityUnitFor(language)}'),
               subtitle: Text(
                 [
                   if (holding.acquisitionCostMinor != null)

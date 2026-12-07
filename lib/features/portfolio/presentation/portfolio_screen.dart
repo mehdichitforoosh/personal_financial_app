@@ -25,6 +25,7 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
     final assets = ref.watch(portfolioAssetsProvider);
 
     return Scaffold(
@@ -123,11 +124,11 @@ class _PortfolioScreenState extends ConsumerState<PortfolioScreen> {
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
                       leading: const CircleAvatar(
-                        child: Icon(EneftyIcons.wallet_2_outline),
+                        child: Icon(EneftyIcons.trend_up_outline),
                       ),
                       title: Text(asset.name),
                       subtitle: Text(
-                        '${strings.assetClassName(asset.assetClass)} · ${asset.quantityUnit}',
+                        '${strings.assetClassName(asset.assetClass)} - ${asset.quantityUnitFor(languageCode)}',
                       ),
                       trailing: asset.latestValuation == null
                           ? null

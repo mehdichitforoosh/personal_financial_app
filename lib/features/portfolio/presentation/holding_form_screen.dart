@@ -143,6 +143,7 @@ class _HoldingFormScreenState extends ConsumerState<HoldingFormScreen> {
       _costCurrency = asset.valuationCurrencyCode;
       _initialized = true;
     }
+    final language = Localizations.localeOf(context).languageCode;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -153,7 +154,7 @@ class _HoldingFormScreenState extends ConsumerState<HoldingFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('${asset.name} · ${asset.quantityUnit}'),
+            Text('${asset.name} · ${asset.quantityUnitFor(language)}'),
             const SizedBox(height: 16),
             TextFormField(
               controller: _quantity,

@@ -95,7 +95,7 @@ void main() {
         currencyCode: 'IRR',
         languageCode: 'fa',
       ),
-      '\u200E-۲۰,۰۰۰,۰۰۰ ریال',
+      '\u200E-۲۰٬۰۰۰٬۰۰۰ ریال',
     );
   });
 
