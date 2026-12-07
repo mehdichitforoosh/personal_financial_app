@@ -44,6 +44,11 @@ class AccountHistoryTile extends ConsumerWidget {
       currencyCode: entry.currencyCode,
       languageCode: languageCode,
     );
+    final formattedSign = isPositive ? '+' : '−';
+    final formattedAmount = languageCode == 'fa'
+        ? '\u200E$formattedSign$amount'
+        : '$formattedSign$amount';
+
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: isPositive
@@ -71,7 +76,7 @@ class AccountHistoryTile extends ConsumerWidget {
         overflow: TextOverflow.ellipsis,
       ),
       trailing: Text(
-        '${isPositive ? '+' : '−'}$amount',
+        formattedAmount,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
           color: isPositive
               ? Theme.of(context).colorScheme.primary

@@ -97,7 +97,24 @@ class _TransactionListScreenState extends ConsumerState<TransactionListScreen> {
         _sortOrder != TransactionSortOrder.newest;
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: TextButton.icon(
+              onPressed:
+                  () => context.push(
+                    isExpense
+                        ? '/transactions/new?type=expense'
+                        : '/transactions/new?type=income',
+                  ),
+              icon: const Icon(EneftyIcons.add_outline, size: 18),
+              label: Text(isExpense ? strings.addExpense : strings.addIncome),
+            ),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(filteredTransactionHistoryProvider(_activeFilter));
@@ -108,7 +125,7 @@ class _TransactionListScreenState extends ConsumerState<TransactionListScreen> {
           );
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             AppListHeaderBar<void>(
               searchHint: strings.isPersian ? 'جستجو...' : 'Search...',
@@ -184,16 +201,6 @@ class _TransactionListScreenState extends ConsumerState<TransactionListScreen> {
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed:
-            () => context.push(
-              isExpense
-                  ? '/transactions/new?type=expense'
-                  : '/transactions/new?type=income',
-            ),
-        icon: const Icon(EneftyIcons.add_outline),
-        label: Text(isExpense ? strings.expense : strings.income),
       ),
     );
   }

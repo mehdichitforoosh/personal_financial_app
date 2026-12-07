@@ -216,8 +216,9 @@ class DashboardHeroCard extends ConsumerWidget {
     final netChange = totals.incomeMinor - totals.expenseMinor;
     final isPositive = netChange >= 0;
     final prefix = isPositive ? '↗' : '↘';
-    final sign = isPositive ? '+' : '';
+    final rawSign = isPositive ? '+' : '−';
     final language = Localizations.localeOf(context).languageCode;
+    final sign = language == 'fa' ? '\u200E$rawSign' : rawSign;
     final formattedNet = MoneyFormatter.format(
       amountMinor: netChange.abs(),
       currencyCode: currency,

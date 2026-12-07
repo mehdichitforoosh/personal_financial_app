@@ -264,8 +264,22 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
               !selectedIds.contains(category.id),
         )
         .toList();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Theme.of(context)
+            .colorScheme
+            .surfaceContainerHighest
+            .withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Theme.of(context)
+              .colorScheme
+              .outlineVariant
+              .withValues(alpha: 0.3),
+        ),
+      ),
       child: Column(
         children: [
           Row(
@@ -290,6 +304,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
                       value == null ? strings.selectCategory : null,
                 ),
               ),
+              const SizedBox(width: 8),
               IconButton(
                 tooltip: strings.removeCategoryLimit,
                 onPressed: () => setState(() {
@@ -299,7 +314,7 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           TextFormField(
             controller: draft.amountController,
             keyboardType: TextInputType.numberWithOptions(
@@ -322,14 +337,12 @@ class _BudgetFormScreenState extends ConsumerState<BudgetFormScreen> {
   }
 
   Future<void> _selectMonth() async {
-    final selected = await showAppDatePicker(
+    final selected = await showAppMonthPicker(
       context: context,
       calendarSystem:
           ref.read(appPreferencesProvider).asData?.value.calendarSystem ??
           CalendarSystem.shamsi,
       initialDate: _month,
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2200, 12, 31),
     );
     if (selected != null) {
       setState(() => _month = DateTime(selected.year, selected.month));

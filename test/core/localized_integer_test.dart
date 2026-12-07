@@ -89,6 +89,14 @@ void main() {
       ),
       '-92,233,720,368,547,758.08 USD',
     );
+    expect(
+      MoneyFormatter.format(
+        amountMinor: -20000000,
+        currencyCode: 'IRR',
+        languageCode: 'fa',
+      ),
+      '\u200E-۲۰,۰۰۰,۰۰۰ ریال',
+    );
   });
 
   test(

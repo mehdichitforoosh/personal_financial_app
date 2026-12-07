@@ -254,6 +254,8 @@ class AppStrings {
       isPersian ? 'مشاهده و فیلتر هزینه‌ها' : 'View and filter expenses';
   String get incomeDescription =>
       isPersian ? 'مشاهده و فیلتر درآمدها' : 'View and filter income';
+  String get addExpense => isPersian ? 'افزودن هزینه' : 'Add expense';
+  String get addIncome => isPersian ? 'افزودن درآمد' : 'Add income';
   String get sortBy => isPersian ? 'مرتب‌سازی' : 'Sort by';
   String get sortNewest => isPersian ? 'جدیدترین' : 'Newest';
   String get sortOldest => isPersian ? 'قدیمی‌ترین' : 'Oldest';
@@ -304,9 +306,9 @@ class AppStrings {
       isPersian ? 'بودجه‌های ماهانه' : 'Monthly budgets';
   String get addBudget => isPersian ? 'افزودن بودجه' : 'Add budget';
   String get editBudget => isPersian ? 'ویرایش بودجه' : 'Edit budget';
-  String get budgetMonth => isPersian ? 'ماه میلادی' : 'Gregorian month';
+  String get budgetMonth => isPersian ? 'ماه بودجه' : 'Budget month';
   String get totalLimit =>
-      isPersian ? 'سقف کل (اختیاری)' : 'Overall cap (optional)';
+      isPersian ? 'سقف کل' : 'Overall cap';
   String get budgetOverspent =>
       isPersian ? 'فراتر از بودجه' : 'Over budget';
   String get categoryLimits => isPersian ? 'سقف دسته‌بندی‌ها' : 'Category caps';

@@ -30,7 +30,8 @@ class MoneyFormatter {
     final formattedWhole = whole <= BigInt.from(9223372036854775807)
         ? formatter.format(whole.toInt())
         : _formatBigInteger(whole, formatter, languageCode);
-    final sign = amountMinor < BigInt.zero ? '-' : '';
+    final isNegative = amountMinor < BigInt.zero;
+    final sign = isNegative ? (languageCode == 'fa' ? '\u200E-' : '-') : '';
     final fraction = scale == 0
         ? ''
         : '.${_localizeDigits(remainder.toString().padLeft(scale, '0'), languageCode)}';

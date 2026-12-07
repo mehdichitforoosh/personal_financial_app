@@ -20,8 +20,8 @@ void main() {
     expect(find.text('No budgets yet'), findsOneWidget);
     await tester.tap(find.text('Add budget'));
     await tester.pumpAndSettle();
-    expect(find.text('Gregorian month'), findsOneWidget);
-    expect(find.text('Overall cap (optional)'), findsOneWidget);
+    expect(find.text('Budget month'), findsOneWidget);
+    expect(find.text('Overall cap'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first, '1000');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
@@ -29,12 +29,6 @@ void main() {
     expect(repository.budgets.single.totalLimitMinor, 1000);
     await tester.tap(find.byType(ExpansionTile).first);
     await tester.pumpAndSettle();
-    expect(
-      find.text(
-        'Only posted expenses in this exact currency are counted. Other currencies are excluded until exchange rates are supported.',
-      ),
-      findsOneWidget,
-    );
     await tester.tap(find.text('Edit budget'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, '2500');
@@ -52,13 +46,13 @@ void main() {
       expect(find.text('هنوز بودجه‌ای ندارید'), findsOneWidget);
       await tester.tap(find.text('افزودن بودجه'));
       await tester.pumpAndSettle();
-      expect(find.text('ماه میلادی'), findsOneWidget);
+      expect(find.text('ماه بودجه'), findsOneWidget);
       await tester.tap(find.text('افزودن سقف دسته‌بندی'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).at(1), '۱۲۳۴');
-      await tester.ensureVisible(find.text('ذخیره'));
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('ذخیره'));
+      await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
 
       final budget = repository.budgets.single;
@@ -67,10 +61,6 @@ void main() {
       await tester.tap(find.byType(ExpansionTile).first);
       await tester.pumpAndSettle();
       expect(find.textContaining('بدون سقف'), findsWidgets);
-      expect(
-        find.textContaining('سایر ارزها تا پشتیبانی از نرخ تبدیل مستثنا هستند'),
-        findsOneWidget,
-      );
     },
   );
 

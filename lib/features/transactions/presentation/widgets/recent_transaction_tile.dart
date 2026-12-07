@@ -39,6 +39,11 @@ class RecentTransactionTile extends ConsumerWidget {
     final expenseColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
     final textColor = isIncome ? incomeColor : expenseColor;
 
+    final formattedSign = isIncome ? '+' : '−';
+    final formattedAmount = languageCode == 'fa'
+        ? '\u200E$formattedSign$amount'
+        : '$formattedSign$amount';
+
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       leading: Container(
@@ -81,7 +86,7 @@ class RecentTransactionTile extends ConsumerWidget {
       ),
       trailing: onCorrect == null
           ? Text(
-              '${isIncome ? '+' : '−'}$amount',
+              formattedAmount,
               style: TextStyle(
                 color: textColor,
                 fontWeight: FontWeight.w700,
@@ -92,7 +97,7 @@ class RecentTransactionTile extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '${isIncome ? '+' : '−'}$amount',
+                  formattedAmount,
                   style: TextStyle(
                     color: textColor,
                     fontWeight: FontWeight.w700,
