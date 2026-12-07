@@ -8,7 +8,7 @@ import '../../../../core/money/money_formatter.dart';
 import '../../domain/monthly_budget.dart';
 
 class BudgetCard extends StatelessWidget {
-  const BudgetCard({
+  const BudgetCard({super.key, 
     required this.budget,
     required this.calendarSystem,
     required this.onEdit,
