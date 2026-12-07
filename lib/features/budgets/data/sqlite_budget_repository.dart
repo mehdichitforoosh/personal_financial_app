@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/money/currency_precision.dart';
 import '../../../core/storage/database/database_helper.dart';
 import '../../../core/storage/database/tables/budget_table.dart';
 import '../../../core/storage/database/tables/category_table.dart';
@@ -74,7 +75,10 @@ class SqliteBudgetRepository implements BudgetRepository {
           "WHEN 'USD' THEN 1 WHEN 'EUR' THEN 2 ELSE 3 END, "
           '${CurrencyTable.code}',
     );
-    return rows.map((row) => row[CurrencyTable.code]! as String).toList();
+    return rows
+        .map((row) => row[CurrencyTable.code]! as String)
+        .where((code) => supportedCurrencyCodes.contains(code))
+        .toList();
   }
 
   @override
