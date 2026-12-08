@@ -120,6 +120,10 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                   label: strings.income,
                   value: TransactionKind.income,
                 ),
+                FilterChipOption(
+                  label: strings.transfers,
+                  value: TransactionKind.transfer,
+                ),
               ],
               selectedFilter: _kind,
               onFilterSelected: (value) {

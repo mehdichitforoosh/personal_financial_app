@@ -73,6 +73,7 @@ class AppStrings {
       ? 'تراکنش قبلی حذف نمی‌شود؛ اثر آن معکوس و سابقه آن باطل می‌شود و نسخه اصلاح‌شده به‌عنوان رویداد جدید ثبت خواهد شد.'
       : 'The original will not be deleted. Its ledger effect will be reversed, it will be marked voided, and the correction will be posted as a new event.';
   String get transfer => isPersian ? 'انتقال وجه' : 'Transfer';
+  String get transfers => isPersian ? 'انتقال‌ها' : 'Transfers';
   String get transferFrom => isPersian ? 'از حساب' : 'From account';
   String get transferTo => isPersian ? 'به حساب' : 'To account';
   String get transferDate => isPersian ? 'تاریخ انتقال' : 'Transfer date';

@@ -7,6 +7,7 @@ import '../../../core/storage/database/tables/category_table.dart';
 import '../../../core/storage/database/tables/ledger_entry_table.dart';
 import '../../../core/storage/database/tables/transaction_table.dart';
 import '../../../core/storage/database/tables/transaction_split_table.dart';
+import '../../../core/storage/database/tables/transfer_table.dart';
 import '../domain/financial_transaction.dart';
 import '../domain/transaction_category.dart';
 import '../domain/transaction_kind.dart';
@@ -327,7 +328,7 @@ class SqliteTransactionRepository implements TransactionRepository {
 
     final conditions = <String>[
       "transactions.${TransactionTable.status} = 'posted'",
-      "transactions.${TransactionTable.transactionType} IN ('income', 'expense')",
+      "transactions.${TransactionTable.transactionType} IN ('income', 'expense', 'transfer')",
     ];
     final args = <Object?>[];
 
@@ -336,8 +337,14 @@ class SqliteTransactionRepository implements TransactionRepository {
       args.add(filter.kind!.storageValue);
     }
     if (filter.accountId != null) {
-      conditions.add('transactions.${TransactionTable.accountId} = ?');
-      args.add(filter.accountId);
+      conditions.add('''
+        (
+          transactions.${TransactionTable.accountId} = ?
+          OR transfers.${TransferTable.sourceAccountId} = ?
+          OR transfers.${TransferTable.destinationAccountId} = ?
+        )
+      ''');
+      args.addAll([filter.accountId, filter.accountId, filter.accountId]);
     }
     if (filter.currencyCode != null) {
       conditions.add('transactions.${TransactionTable.currencyCode} = ?');
@@ -411,15 +418,23 @@ class SqliteTransactionRepository implements TransactionRepository {
         accounts.${AccountTable.name} AS account_name,
         categories.${CategoryTable.nameFa} AS category_name_fa,
         categories.${CategoryTable.nameEn} AS category_name_en,
+        dest_account.${AccountTable.name} AS other_account_name,
         CASE WHEN COUNT(splits.${TransactionSplitTable.id}) > 1
           THEN 1 ELSE 0 END AS is_split
       FROM ${TransactionTable.tableName} AS transactions
+      LEFT JOIN ${TransferTable.tableName} AS transfers
+        ON transfers.${TransferTable.id} = transactions.${TransactionTable.transferId}
       JOIN ${AccountTable.tableName} AS accounts
-        ON accounts.${AccountTable.id} = transactions.${TransactionTable.accountId}
+        ON accounts.${AccountTable.id} = COALESCE(
+          transactions.${TransactionTable.accountId},
+          transfers.${TransferTable.sourceAccountId}
+        )
       LEFT JOIN ${CategoryTable.tableName} AS categories
         ON categories.${CategoryTable.id} = transactions.${TransactionTable.categoryId}
       LEFT JOIN ${TransactionSplitTable.tableName} AS splits
         ON splits.${TransactionSplitTable.transactionId} = transactions.${TransactionTable.id}
+      LEFT JOIN ${AccountTable.tableName} AS dest_account
+        ON dest_account.${AccountTable.id} = transfers.${TransferTable.destinationAccountId}
       WHERE ${conditions.join(' AND ')}
       GROUP BY transactions.${TransactionTable.id}
       ORDER BY transactions.${TransactionTable.localDate} DESC,
@@ -662,17 +677,25 @@ class SqliteTransactionRepository implements TransactionRepository {
         accounts.${AccountTable.name} AS account_name,
         categories.${CategoryTable.nameFa} AS category_name_fa,
         categories.${CategoryTable.nameEn} AS category_name_en,
+        dest_account.${AccountTable.name} AS other_account_name,
         CASE WHEN COUNT(splits.${TransactionSplitTable.id}) > 1
           THEN 1 ELSE 0 END AS is_split
       FROM ${TransactionTable.tableName} AS transactions
+      LEFT JOIN ${TransferTable.tableName} AS transfers
+        ON transfers.${TransferTable.id} = transactions.${TransactionTable.transferId}
       JOIN ${AccountTable.tableName} AS accounts
-        ON accounts.${AccountTable.id} = transactions.${TransactionTable.accountId}
+        ON accounts.${AccountTable.id} = COALESCE(
+          transactions.${TransactionTable.accountId},
+          transfers.${TransferTable.sourceAccountId}
+        )
       LEFT JOIN ${CategoryTable.tableName} AS categories
         ON categories.${CategoryTable.id} = transactions.${TransactionTable.categoryId}
       LEFT JOIN ${TransactionSplitTable.tableName} AS splits
         ON splits.${TransactionSplitTable.transactionId} = transactions.${TransactionTable.id}
+      LEFT JOIN ${AccountTable.tableName} AS dest_account
+        ON dest_account.${AccountTable.id} = transfers.${TransferTable.destinationAccountId}
       WHERE transactions.${TransactionTable.status} = 'posted'
-        AND transactions.${TransactionTable.transactionType} IN ('income', 'expense')
+        AND transactions.${TransactionTable.transactionType} IN ('income', 'expense', 'transfer')
       GROUP BY transactions.${TransactionTable.id}
       ORDER BY transactions.${TransactionTable.occurredAtUtc} DESC
       LIMIT ?
@@ -683,22 +706,29 @@ class SqliteTransactionRepository implements TransactionRepository {
     return rows.map(_recentTransactionFromRow).toList(growable: false);
   }
 
-  RecentTransaction _recentTransactionFromRow(Map<String, Object?> row) =>
-      RecentTransaction(
-        id: row[TransactionTable.id]! as String,
-        kind: row[TransactionTable.transactionType] == 'income'
-            ? TransactionKind.income
-            : TransactionKind.expense,
-        amountMinor: row[TransactionTable.amountMinor]! as int,
-        currencyCode: row[TransactionTable.currencyCode]! as String,
-        accountName: row['account_name']! as String,
-        categoryNameFa: row['category_name_fa'] as String? ?? '',
-        categoryNameEn: row['category_name_en'] as String? ?? '',
-        occurredAt: DateTime.parse(
-          row[TransactionTable.occurredAtUtc]! as String,
-        ),
-        isSplit: row['is_split'] == 1,
-      );
+  RecentTransaction _recentTransactionFromRow(Map<String, Object?> row) {
+    final typeStr = row[TransactionTable.transactionType] as String;
+    final kind = switch (typeStr) {
+      'income' => TransactionKind.income,
+      'expense' => TransactionKind.expense,
+      'transfer' => TransactionKind.transfer,
+      _ => throw StateError('Unsupported transaction type: $typeStr'),
+    };
+    return RecentTransaction(
+      id: row[TransactionTable.id]! as String,
+      kind: kind,
+      amountMinor: row[TransactionTable.amountMinor]! as int,
+      currencyCode: row[TransactionTable.currencyCode]! as String,
+      accountName: row['account_name']! as String,
+      categoryNameFa: row['category_name_fa'] as String? ?? '',
+      categoryNameEn: row['category_name_en'] as String? ?? '',
+      occurredAt: DateTime.parse(
+        row[TransactionTable.occurredAtUtc]! as String,
+      ),
+      isSplit: row['is_split'] == 1,
+      otherAccountName: row['other_account_name'] as String?,
+    );
+  }
 
   String _escapeLike(String value) => value
       .replaceAll(r'\', r'\\')

@@ -8,6 +8,7 @@ import 'package:personal_financial_app/features/accounts/data/sqlite_account_rep
 import 'package:personal_financial_app/features/accounts/domain/account.dart';
 import 'package:personal_financial_app/features/accounts/domain/create_account.dart';
 import 'package:personal_financial_app/features/transactions/data/sqlite_transaction_repository.dart';
+import 'package:personal_financial_app/features/transactions/domain/transaction_kind.dart';
 import 'package:personal_financial_app/features/transactions/domain/transaction_report.dart';
 import 'package:personal_financial_app/features/transfers/data/sqlite_transfer_repository.dart';
 import 'package:personal_financial_app/features/transfers/domain/create_transfer.dart';
@@ -141,7 +142,8 @@ void main() {
             .currentBalanceMinor,
         5500,
       );
-      expect(await transactionRepository.getRecent(), isEmpty);
+      expect(await transactionRepository.getRecent(), isNotEmpty);
+      expect((await transactionRepository.getRecent()).single.kind, TransactionKind.transfer);
       final report = await transactionRepository.getReport(
         TransactionReportQuery(
           startDate: DateTime(2026, 12, 2),

@@ -231,6 +231,7 @@ void main() {
       expect(targetHistory.single.amountMinor, 700);
       expect(targetHistory.single.otherAccountName, 'Source account');
       expect((await transactions.getHistory()).map((entry) => entry.kind), [
+        TransactionKind.transfer,
         TransactionKind.expense,
         TransactionKind.income,
       ]);

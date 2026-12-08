@@ -46,6 +46,7 @@ class RecentTransaction {
     required this.categoryNameEn,
     required this.occurredAt,
     this.isSplit = false,
+    this.otherAccountName,
   });
 
   final String id;
@@ -57,6 +58,7 @@ class RecentTransaction {
   final String categoryNameEn;
   final DateTime occurredAt;
   final bool isSplit;
+  final String? otherAccountName;
 
   String categoryNameFor(String languageCode) =>
       languageCode == 'fa' ? categoryNameFa : categoryNameEn;

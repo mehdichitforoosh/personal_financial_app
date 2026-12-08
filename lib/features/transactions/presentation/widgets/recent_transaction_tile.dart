@@ -27,6 +27,8 @@ class RecentTransactionTile extends ConsumerWidget {
     final calendarSystem =
         ref.watch(appPreferencesProvider).asData?.value.calendarSystem ??
         CalendarSystem.shamsi;
+    final isTransfer = transaction.kind == TransactionKind.transfer;
+    final canCorrect = onCorrect != null && !isTransfer;
     final isIncome = transaction.kind == TransactionKind.income;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final strings = AppStrings.of(context);
@@ -38,35 +40,48 @@ class RecentTransactionTile extends ConsumerWidget {
 
     final incomeColor = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
     final expenseColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
-    final textColor = isIncome ? incomeColor : expenseColor;
+    final textColor = isTransfer
+        ? Theme.of(context).colorScheme.onSurface
+        : (isIncome ? incomeColor : expenseColor);
 
-    final formattedSign = isIncome ? '+' : '−';
-    final formattedAmount = languageCode == 'fa'
+    final formattedSign = isTransfer ? '' : (isIncome ? '+' : '−');
+    final formattedAmount = languageCode == 'fa' && formattedSign.isNotEmpty
         ? '\u200E$formattedSign$amount'
-        : '$formattedSign$amount';
+        : (formattedSign.isNotEmpty ? '$formattedSign$amount' : amount);
 
     final expense = FeatureBadgeStyle.expense(context);
     final income = FeatureBadgeStyle.income(context);
+    final accountsBadge = FeatureBadgeStyle.accounts(context);
+
+    final titleText = isTransfer
+        ? strings.transfer
+        : (transaction.isSplit
+            ? strings.splitExpense
+            : transaction.categoryNameFor(languageCode));
+
+    final subtitleText = isTransfer && transaction.otherAccountName != null
+        ? '${transaction.accountName} → ${transaction.otherAccountName} · ${formatAppDate(transaction.occurredAt, languageCode: languageCode, calendarSystem: calendarSystem)}'
+        : '${transaction.accountName} · ${formatAppDate(transaction.occurredAt, languageCode: languageCode, calendarSystem: calendarSystem)}';
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       leading: CircleAvatar(
-        backgroundColor: isIncome
-            ? income.backgroundColor
-            : expense.backgroundColor,
+        backgroundColor: isTransfer
+            ? accountsBadge.backgroundColor
+            : (isIncome ? income.backgroundColor : expense.backgroundColor),
         child: Icon(
-              isIncome
-              ? EneftyIcons.money_recive_outline
-              : EneftyIcons.money_send_outline,
-          color: isIncome
-              ? income.iconColor
-              : expense.iconColor,
+          isTransfer
+              ? EneftyIcons.repeat_outline
+              : (isIncome
+                  ? EneftyIcons.money_recive_outline
+                  : EneftyIcons.money_send_outline),
+          color: isTransfer
+              ? accountsBadge.iconColor
+              : (isIncome ? income.iconColor : expense.iconColor),
         ),
       ),
       title: Text(
-        transaction.isSplit
-            ? strings.splitExpense
-            : transaction.categoryNameFor(languageCode),
+        titleText,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(
@@ -77,7 +92,7 @@ class RecentTransactionTile extends ConsumerWidget {
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 2),
         child: Text(
-          '${transaction.accountName} · ${formatAppDate(transaction.occurredAt, languageCode: languageCode, calendarSystem: calendarSystem)}',
+          subtitleText,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -86,7 +101,7 @@ class RecentTransactionTile extends ConsumerWidget {
           ),
         ),
       ),
-      trailing: onCorrect == null
+      trailing: (!canCorrect)
           ? Text(
               formattedAmount,
               style: TextStyle(
