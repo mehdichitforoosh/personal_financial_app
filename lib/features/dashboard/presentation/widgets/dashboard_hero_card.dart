@@ -326,8 +326,10 @@ class _MiniAccountCard extends StatelessWidget {
               children: [
                 Text(
                   formattedBalance,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: account.currentBalanceMinor < 0
+                        ? const Color(0xFFF87171)
+                        : Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),

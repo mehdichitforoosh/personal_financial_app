@@ -177,6 +177,14 @@ class AppStrings {
   String get wallet => isPersian ? 'کیف پول' : 'Wallet';
   String get other => isPersian ? 'سایر' : 'Other';
   String get cancel => isPersian ? 'انصراف' : 'Cancel';
+  String get proceed => isPersian ? 'ثبت و ادامه' : 'Proceed';
+  String get overdrawn => isPersian ? 'بدهکار' : 'Overdrawn';
+  String get negativeBalanceWarningTitle =>
+      isPersian ? 'هشدار موجودی منفی' : 'Negative Balance Warning';
+  String negativeBalanceWarningContent(String accountName, String newBalance) =>
+      isPersian
+          ? 'ثبت این مورد، موجودی حساب «$accountName» را به $newBalance خواهد رساند. آیا مایل به ثبت هستید؟'
+          : 'This entry will result in a negative balance of $newBalance for "$accountName". Do you want to proceed?';
   String get noAccounts => isPersian ? 'هنوز حسابی ندارید' : 'No accounts yet';
   String get createFirstAccount => isPersian
       ? 'برای شروع، اولین حساب خود را اضافه کنید.'

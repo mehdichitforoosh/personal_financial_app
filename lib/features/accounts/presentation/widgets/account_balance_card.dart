@@ -50,7 +50,11 @@ class AccountBalanceCard extends StatelessWidget {
                     currencyCode: account.currencyCode,
                     languageCode: locale,
                   ),
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: account.currentBalanceMinor < 0
+                            ? const Color(0xFFEF4444)
+                            : null,
+                      ),
                 ),
               ],
             ),

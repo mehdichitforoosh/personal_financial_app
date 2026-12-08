@@ -6,6 +6,7 @@ import '../../../core/dates/app_calendar.dart';
 import '../../../core/dates/calendar_system.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/currency_precision.dart';
+import '../../../core/money/money_formatter.dart';
 import '../../../core/utils/localized_integer.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/providers/account_providers.dart';
@@ -254,6 +255,39 @@ class _TransferFormScreenState extends ConsumerState<TransferFormScreen> {
           )
         : amount;
     if (destinationAmount == null || destinationAmount <= 0) return;
+
+    final projectedSourceBalance = source.currentBalanceMinor - amount;
+    if (projectedSourceBalance < 0) {
+      final language = Localizations.localeOf(context).languageCode;
+      final formattedProjected = MoneyFormatter.format(
+        amountMinor: projectedSourceBalance,
+        currencyCode: source.currencyCode,
+        languageCode: language,
+      );
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(strings.negativeBalanceWarningTitle),
+          content: Text(
+            strings.negativeBalanceWarningContent(
+              source.name,
+              formattedProjected,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(strings.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(strings.proceed),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
 
     setState(() => _isSaving = true);
     try {

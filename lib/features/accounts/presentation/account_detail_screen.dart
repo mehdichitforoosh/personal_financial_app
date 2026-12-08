@@ -208,13 +208,45 @@ class _AccountOverview extends StatelessWidget {
             const SizedBox(height: 20),
             Text(strings.currentBalance),
             const SizedBox(height: 4),
-            Text(
-              MoneyFormatter.format(
-                amountMinor: account.currentBalanceMinor,
-                currencyCode: account.currencyCode,
-                languageCode: locale,
-              ),
-              style: Theme.of(context).textTheme.headlineSmall,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    MoneyFormatter.format(
+                      amountMinor: account.currentBalanceMinor,
+                      currencyCode: account.currencyCode,
+                      languageCode: locale,
+                    ),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          color: account.currentBalanceMinor < 0
+                              ? const Color(0xFFEF4444)
+                              : null,
+                        ),
+                  ),
+                ),
+                if (account.currentBalanceMinor < 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFEF4444).withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Text(
+                      strings.overdrawn,
+                      style: const TextStyle(
+                        color: Color(0xFFEF4444),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 12),
             Text(

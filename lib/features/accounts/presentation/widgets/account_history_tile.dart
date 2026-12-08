@@ -29,9 +29,9 @@ class AccountHistoryTile extends ConsumerWidget {
         entry.kind == AccountHistoryKind.transferReceived;
     final label = switch (entry.kind) {
       AccountHistoryKind.income =>
-        '${strings.income} · ${entry.categoryNameFor(languageCode)}',
+        '${strings.income} - ${entry.categoryNameFor(languageCode)}',
       AccountHistoryKind.expense =>
-        '${strings.expense} · ${entry.categoryNameFor(languageCode)}',
+        '${strings.expense} - ${entry.categoryNameFor(languageCode)}',
       AccountHistoryKind.transferSent => strings.transferSent(
         entry.otherAccountName ?? '',
       ),

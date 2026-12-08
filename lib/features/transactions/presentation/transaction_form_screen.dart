@@ -6,6 +6,7 @@ import '../../../core/dates/app_calendar.dart';
 import '../../../core/dates/calendar_system.dart';
 import '../../../core/localizations/app_strings.dart';
 import '../../../core/money/currency_precision.dart';
+import '../../../core/money/money_formatter.dart';
 import '../../../core/utils/localized_integer.dart';
 import '../../budgets/providers/budget_providers.dart';
 import '../../accounts/providers/account_providers.dart';
@@ -122,6 +123,41 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       if (allocated != amount) {
         _showSplitTotalError(strings);
         return;
+      }
+    }
+
+    if (widget.kind == TransactionKind.expense || _isSplitExpense) {
+      final projectedBalance = account.currentBalanceMinor - amount;
+      if (projectedBalance < 0 && original == null) {
+        final language = Localizations.localeOf(context).languageCode;
+        final formattedProjected = MoneyFormatter.format(
+          amountMinor: projectedBalance,
+          currencyCode: account.currencyCode,
+          languageCode: language,
+        );
+        final proceed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(strings.negativeBalanceWarningTitle),
+            content: Text(
+              strings.negativeBalanceWarningContent(
+                account.name,
+                formattedProjected,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(strings.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(strings.proceed),
+              ),
+            ],
+          ),
+        );
+        if (proceed != true || !mounted) return;
       }
     }
 
