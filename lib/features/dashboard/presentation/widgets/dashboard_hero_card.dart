@@ -91,32 +91,8 @@ class DashboardHeroCard extends ConsumerWidget {
                 children: [
                   // Header Row: Avatar & Notifications
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      // Profile Avatar
-                      InkWell(
-                        onTap: () => context.push('/more'),
-                        borderRadius: BorderRadius.circular(24),
-                        child: Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.3),
-                              width: 1.5,
-                            ),
-                          ),
-                          child: const CircleAvatar(
-                            radius: 20,
-                            backgroundColor: Color(0xFF2563EB),
-                            child: Icon(
-                              EneftyIcons.user_outline,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                      ),
                       // Notification Bell
                       Container(
                         decoration: BoxDecoration(
@@ -285,7 +261,6 @@ class _MiniAccountCard extends StatelessWidget {
       currencyCode: account.currencyCode,
       languageCode: language,
     );
-
     final lastDigits = account.id.length >= 4
         ? account.id.substring(account.id.length - 4)
         : account.id.padLeft(4, '0');
