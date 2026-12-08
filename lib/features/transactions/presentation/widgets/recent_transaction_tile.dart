@@ -6,6 +6,7 @@ import '../../../../core/dates/app_calendar.dart';
 import '../../../../core/dates/calendar_system.dart';
 import '../../../../core/localizations/app_strings.dart';
 import '../../../../core/money/money_formatter.dart';
+import '../../../../core/theme/feature_badge_style.dart';
 import '../../../settings/providers/settings_providers.dart';
 import '../../domain/financial_transaction.dart';
 import '../../domain/transaction_kind.dart';
@@ -44,21 +45,22 @@ class RecentTransactionTile extends ConsumerWidget {
         ? '\u200E$formattedSign$amount'
         : '$formattedSign$amount';
 
+    final expense = FeatureBadgeStyle.expense(context);
+    final income = FeatureBadgeStyle.income(context);
+
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: (isIncome ? incomeColor : expenseColor).withValues(alpha: 0.12),
-          shape: BoxShape.circle,
-        ),
+      leading: CircleAvatar(
+        backgroundColor: isIncome
+            ? income.backgroundColor
+            : expense.backgroundColor,
         child: Icon(
-          isIncome
+              isIncome
               ? EneftyIcons.money_recive_outline
               : EneftyIcons.money_send_outline,
-          color: textColor,
-          size: 20,
+          color: isIncome
+              ? income.iconColor
+              : expense.iconColor,
         ),
       ),
       title: Text(

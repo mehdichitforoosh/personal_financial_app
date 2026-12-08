@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:enefty_icons/enefty_icons.dart';
 
 import '../../../core/localizations/app_strings.dart';
+import '../../../core/theme/feature_badge_style.dart';
 import '../../reports/presentation/report_strings.dart';
 import 'widgets/more_menu_section.dart';
 import 'widgets/more_menu_tile.dart';
@@ -13,37 +14,16 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final accountsBg = isDark ? Colors.blue.shade900.withValues(alpha: 0.4) : Colors.blue.shade50;
-    final accountsIcon = isDark ? Colors.blue.shade300 : Colors.blue.shade700;
-
-    final categoriesBg = isDark ? Colors.purple.shade900.withValues(alpha: 0.4) : Colors.purple.shade50;
-    final categoriesIcon = isDark ? Colors.purple.shade300 : Colors.purple.shade700;
-
-    final reportsBg = isDark ? Colors.teal.shade900.withValues(alpha: 0.4) : Colors.teal.shade50;
-    final reportsIcon = isDark ? Colors.teal.shade300 : Colors.teal.shade700;
-
-    final budgetsBg = isDark ? Colors.orange.shade900.withValues(alpha: 0.4) : Colors.orange.shade50;
-    final budgetsIcon = isDark ? Colors.orange.shade300 : Colors.orange.shade700;
-
-    final portfolioBg = isDark ? Colors.indigo.shade900.withValues(alpha: 0.4) : Colors.indigo.shade50;
-    final portfolioIcon = isDark ? Colors.indigo.shade300 : Colors.indigo.shade700;
-
-    final netWorthBg = isDark ? Colors.green.shade900.withValues(alpha: 0.4) : Colors.green.shade50;
-    final netWorthIcon = isDark ? Colors.green.shade300 : Colors.green.shade700;
-
-    final expenseColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
-    final expenseBg = expenseColor.withValues(alpha: 0.12);
-
-    final incomeColor = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
-    final incomeBg = incomeColor.withValues(alpha: 0.12);
-
-    final settingsBg = isDark ? Colors.blueGrey.shade900.withValues(alpha: 0.4) : Colors.blueGrey.shade50;
-    final settingsIcon = isDark ? Colors.blueGrey.shade300 : Colors.blueGrey.shade700;
-
-    final backupBg = isDark ? Colors.cyan.shade900.withValues(alpha: 0.4) : Colors.cyan.shade50;
-    final backupIcon = isDark ? Colors.cyan.shade300 : Colors.cyan.shade700;
+    final accounts = FeatureBadgeStyle.accounts(context);
+    final categories = FeatureBadgeStyle.categories(context);
+    final reports = FeatureBadgeStyle.reports(context);
+    final budgets = FeatureBadgeStyle.budgets(context);
+    final portfolio = FeatureBadgeStyle.portfolio(context);
+    final netWorth = FeatureBadgeStyle.netWorth(context);
+    final expense = FeatureBadgeStyle.expense(context);
+    final income = FeatureBadgeStyle.income(context);
+    final settings = FeatureBadgeStyle.settings(context);
+    final backup = FeatureBadgeStyle.backup(context);
 
     return Scaffold(
       appBar: AppBar(title: Text(strings.more)),
@@ -59,8 +39,8 @@ class MoreScreen extends StatelessWidget {
                 subtitle: strings.manageAccounts,
                 onTap: () => context.go('/accounts'),
                 availabilityLabel: strings.comingSoon,
-                backgroundColor: accountsBg,
-                iconColor: accountsIcon,
+                backgroundColor: accounts.backgroundColor,
+                iconColor: accounts.iconColor,
               ),
               MoreMenuTile(
                 icon: EneftyIcons.category_2_outline,
@@ -68,8 +48,8 @@ class MoreScreen extends StatelessWidget {
                 subtitle: strings.categoriesDescription,
                 onTap: () => context.push('/categories'),
                 availabilityLabel: strings.comingSoon,
-                backgroundColor: categoriesBg,
-                iconColor: categoriesIcon,
+                backgroundColor: categories.backgroundColor,
+                iconColor: categories.iconColor,
               ),
             ],
           ),
@@ -82,8 +62,8 @@ class MoreScreen extends StatelessWidget {
                 subtitle: strings.reportsDescription,
                 onTap: () => context.push('/reports'),
                 availabilityLabel: strings.reports,
-                backgroundColor: reportsBg,
-                iconColor: reportsIcon,
+                backgroundColor: reports.backgroundColor,
+                iconColor: reports.iconColor,
               ),
               MoreMenuTile(
                 icon: EneftyIcons.note_outline,
@@ -91,8 +71,8 @@ class MoreScreen extends StatelessWidget {
                 subtitle: strings.budgetsDescription,
                 onTap: () => context.push('/budgets'),
                 availabilityLabel: strings.comingSoon,
-                backgroundColor: budgetsBg,
-                iconColor: budgetsIcon,
+                backgroundColor: budgets.backgroundColor,
+                iconColor: budgets.iconColor,
               ),
               MoreMenuTile(
                 icon: EneftyIcons.trend_up_outline,
@@ -100,8 +80,8 @@ class MoreScreen extends StatelessWidget {
                 subtitle: strings.portfolioDescription,
                 onTap: () => context.push('/portfolio'),
                 availabilityLabel: strings.portfolio,
-                backgroundColor: portfolioBg,
-                iconColor: portfolioIcon,
+                backgroundColor: portfolio.backgroundColor,
+                iconColor: portfolio.iconColor,
               ),
               MoreMenuTile(
                 icon: EneftyIcons.bank_outline,
@@ -109,8 +89,8 @@ class MoreScreen extends StatelessWidget {
                 subtitle: strings.netWorthDescription,
                 onTap: () => context.push('/net-worth'),
                 availabilityLabel: strings.netWorth,
-                backgroundColor: netWorthBg,
-                iconColor: netWorthIcon,
+                backgroundColor: netWorth.backgroundColor,
+                iconColor: netWorth.iconColor,
               ),
               MoreMenuTile(
                 icon: EneftyIcons.money_send_outline,
@@ -118,8 +98,8 @@ class MoreScreen extends StatelessWidget {
                 subtitle: strings.expensesDescription,
                 onTap: () => context.push('/expenses'),
                 availabilityLabel: strings.comingSoon,
-                backgroundColor: expenseBg,
-                iconColor: expenseColor,
+                backgroundColor: expense.backgroundColor,
+                iconColor: expense.iconColor,
               ),
               MoreMenuTile(
                 icon: EneftyIcons.money_recive_outline,
@@ -127,8 +107,8 @@ class MoreScreen extends StatelessWidget {
                 subtitle: strings.incomeDescription,
                 onTap: () => context.push('/income'),
                 availabilityLabel: strings.comingSoon,
-                backgroundColor: incomeBg,
-                iconColor: incomeColor,
+                backgroundColor: income.backgroundColor,
+                iconColor: income.iconColor,
               ),
             ],
           ),
@@ -141,8 +121,8 @@ class MoreScreen extends StatelessWidget {
                 subtitle: strings.settingsDescription,
                 onTap: () => context.push('/settings'),
                 availabilityLabel: strings.comingSoon,
-                backgroundColor: settingsBg,
-                iconColor: settingsIcon,
+                backgroundColor: settings.backgroundColor,
+                iconColor: settings.iconColor,
               ),
               MoreMenuTile(
                 icon: EneftyIcons.document_download_outline,
@@ -150,8 +130,8 @@ class MoreScreen extends StatelessWidget {
                 subtitle: strings.backupDescription,
                 onTap: () => context.push('/backup'),
                 availabilityLabel: strings.backup,
-                backgroundColor: backupBg,
-                iconColor: backupIcon,
+                backgroundColor: backup.backgroundColor,
+                iconColor: backup.iconColor,
               ),
             ],
           ),

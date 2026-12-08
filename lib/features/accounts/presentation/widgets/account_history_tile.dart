@@ -6,6 +6,7 @@ import '../../../../core/dates/app_calendar.dart';
 import '../../../../core/dates/calendar_system.dart';
 import '../../../../core/localizations/app_strings.dart';
 import '../../../../core/money/money_formatter.dart';
+import '../../../../core/theme/feature_badge_style.dart';
 import '../../../settings/providers/settings_providers.dart';
 import '../../domain/account_history_entry.dart';
 
@@ -49,17 +50,23 @@ class AccountHistoryTile extends ConsumerWidget {
         ? '\u200E$formattedSign$amount'
         : '$formattedSign$amount';
 
+    final expense = FeatureBadgeStyle.expense(context);
+    final income = FeatureBadgeStyle.income(context);
+
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: isPositive
-            ? Theme.of(context).colorScheme.primaryContainer
-            : Theme.of(context).colorScheme.errorContainer,
+            ? income.backgroundColor
+            : expense.backgroundColor,
         child: Icon(
           isTransfer
               ? EneftyIcons.arrow_swap_horizontal_outline
               : isIncome
               ? EneftyIcons.money_recive_outline
               : EneftyIcons.money_send_outline,
+          color: isPositive
+              ? income.iconColor
+              : expense.iconColor,
         ),
       ),
       title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -79,8 +86,8 @@ class AccountHistoryTile extends ConsumerWidget {
         formattedAmount,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
           color: isPositive
-              ? Theme.of(context).colorScheme.primary
-              : Theme.of(context).colorScheme.error,
+              ? income.iconColor
+              : expense.iconColor,
           fontWeight: FontWeight.w700,
         ),
       ),
