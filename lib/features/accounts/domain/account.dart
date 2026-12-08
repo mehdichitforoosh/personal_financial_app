@@ -24,6 +24,7 @@ class Account {
     required this.openingBalanceMinor,
     required this.currentBalanceMinor,
     required this.openingBalanceDate,
+    this.accountNumber,
     this.isArchived = false,
   });
 
@@ -34,5 +35,6 @@ class Account {
   final int openingBalanceMinor;
   final int currentBalanceMinor;
   final DateTime openingBalanceDate;
+  final String? accountNumber;
   final bool isArchived;
 }
