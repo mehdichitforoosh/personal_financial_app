@@ -21,6 +21,7 @@ class AccountFormScreen extends ConsumerStatefulWidget {
 class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _accountNumberController = TextEditingController();
   final _balanceController = TextEditingController(text: '0');
   AccountType _selectedType = AccountType.bank;
   String? _selectedCurrencyCode;
@@ -30,6 +31,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _accountNumberController.dispose();
     _balanceController.dispose();
     super.dispose();
   }
@@ -57,12 +59,14 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
           type: _selectedType,
           currencyCode: currencyCode,
           openingBalanceMinor: amount,
+          accountNumber: _accountNumberController.text,
         );
       } else {
         await ref.read(updateAccountProvider)(
           id: widget.accountId!,
           name: _nameController.text,
           type: _selectedType,
+          accountNumber: _accountNumberController.text,
         );
       }
       ref.invalidate(accountsProvider);
@@ -116,6 +120,7 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
       if (!_editInitialized) {
         _nameController.text = account.name;
         _selectedType = account.type;
+        _accountNumberController.text = account.accountNumber ?? '';
         _editInitialized = true;
       }
       if (account.isArchived) {
@@ -169,6 +174,15 @@ class _AccountFormScreenState extends ConsumerState<AccountFormScreen> {
                     setState(() => _selectedType = type);
                   }
                 },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _accountNumberController,
+                textInputAction: TextInputAction.next,
+                keyboardType: TextInputType.text,
+                decoration: InputDecoration(
+                  labelText: strings.accountNumber,
+                ),
               ),
               if (!isEditing) ...[
                 const SizedBox(height: 16),

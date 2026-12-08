@@ -22,7 +22,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._();
 
   static const String _databaseName = 'personal_finance.db';
-  static const int schemaVersion = 9;
+  static const int schemaVersion = 10;
   static final MigrationRunner _migrationRunner = MigrationRunner({
     1: _createSchema,
     2: _createSettings,
@@ -33,6 +33,7 @@ class DatabaseHelper {
     7: _createPortfolio,
     8: _upgradeCrossCurrencyTransfers,
     9: _addTransactionCorrectionLink,
+    10: _addAccountNumberToAccountTable,
   });
 
   @visibleForTesting
@@ -203,6 +204,16 @@ class DatabaseHelper {
       ALTER TABLE ${TransactionTable.tableName}
       ADD COLUMN correction_of_transaction_id TEXT
       REFERENCES ${TransactionTable.tableName}(${TransactionTable.id})
+    ''');
+  }
+
+  static Future<void> _addAccountNumberToAccountTable(
+    Database database,
+    int version,
+  ) async {
+    await database.execute('''
+      ALTER TABLE ${AccountTable.tableName}
+      ADD COLUMN ${AccountTable.accountNumber} TEXT
     ''');
   }
 

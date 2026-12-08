@@ -15,6 +15,7 @@ class CreateAccount {
     required String currencyCode,
     required int openingBalanceMinor,
     DateTime? openingBalanceDate,
+    String? accountNumber,
   }) async {
     final normalizedName = name.trim();
     if (normalizedName.isEmpty) {
@@ -28,6 +29,8 @@ class CreateAccount {
       );
     }
 
+    final normalizedAccountNumber = accountNumber?.trim();
+
     final date = openingBalanceDate ?? DateTime.now();
     await _repository.createAccount(
       Account(
@@ -38,6 +41,9 @@ class CreateAccount {
         openingBalanceMinor: openingBalanceMinor,
         currentBalanceMinor: openingBalanceMinor,
         openingBalanceDate: DateTime(date.year, date.month, date.day),
+        accountNumber: normalizedAccountNumber?.isEmpty ?? true
+            ? null
+            : normalizedAccountNumber,
       ),
     );
   }

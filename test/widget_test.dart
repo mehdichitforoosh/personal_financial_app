@@ -607,6 +607,7 @@ class _FakeAccountRepository implements AccountRepository {
     required String id,
     required String name,
     required AccountType type,
+    String? accountNumber,
   }) async {}
 
   @override

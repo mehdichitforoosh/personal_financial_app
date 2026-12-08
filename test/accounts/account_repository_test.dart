@@ -32,7 +32,7 @@ void main() {
     expect(currencies.map((row) => row[CurrencyTable.code]), contains('IRR'));
   });
 
-  test('creates and reads an account using exact integer amounts', () async {
+  test('creates and reads an account using exact integer amounts and account number', () async {
     final createAccount = CreateAccount(repository);
     await createAccount(
       name: '  Daily account  ',
@@ -40,6 +40,7 @@ void main() {
       currencyCode: 'IRR',
       openingBalanceMinor: 1234567890123,
       openingBalanceDate: DateTime(2026, 12, 1),
+      accountNumber: ' 6037991234567890 ',
     );
 
     final accounts = await repository.getAccounts();
@@ -49,6 +50,7 @@ void main() {
     expect(accounts.single.openingBalanceMinor, 1234567890123);
     expect(accounts.single.currentBalanceMinor, 1234567890123);
     expect(accounts.single.currencyCode, 'IRR');
+    expect(accounts.single.accountNumber, '6037991234567890');
   });
 
   test('rejects account creation with an unknown currency', () async {

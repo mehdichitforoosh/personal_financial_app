@@ -8,6 +8,7 @@ class AccountTable {
   static const currencyCode = 'currency_code';
   static const openingBalanceMinor = 'opening_balance_minor';
   static const openingBalanceDate = 'opening_balance_date';
+  static const accountNumber = 'account_number';
   static const isArchived = 'is_archived';
   static const createdAt = 'created_at';
   static const updatedAt = 'updated_at';

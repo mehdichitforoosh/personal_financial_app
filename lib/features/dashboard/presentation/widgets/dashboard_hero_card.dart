@@ -261,9 +261,10 @@ class _MiniAccountCard extends StatelessWidget {
       currencyCode: account.currencyCode,
       languageCode: language,
     );
-    final lastDigits = account.id.length >= 4
-        ? account.id.substring(account.id.length - 4)
-        : account.id.padLeft(4, '0');
+    final accNum = account.accountNumber?.trim() ?? '';
+    final lastDigits = accNum.isNotEmpty
+        ? (accNum.length >= 4 ? accNum.substring(accNum.length - 4) : accNum)
+        : null;
 
     return InkWell(
       onTap: () => context.push('/accounts/${account.id}'),
@@ -309,14 +310,15 @@ class _MiniAccountCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                Text(
-                  '•••• $lastDigits',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 12,
-                    letterSpacing: 1.5,
+                if (lastDigits != null)
+                  Text(
+                    '•••• $lastDigits',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      fontSize: 12,
+                      letterSpacing: 1.5,
+                    ),
                   ),
-                ),
               ],
             ),
             Row(

@@ -164,6 +164,8 @@ class AppStrings {
   String get transactionSaved =>
       isPersian ? 'تراکنش ثبت شد.' : 'Transaction saved.';
   String get accountName => isPersian ? 'نام حساب' : 'Account name';
+  String get accountNumber =>
+      isPersian ? 'شماره حساب / کارت' : 'Account / Card Number';
   String openingBalance(String currencyCode) => isPersian
       ? 'موجودی اولیه'
       : 'Opening balance';

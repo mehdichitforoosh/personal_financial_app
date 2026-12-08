@@ -120,7 +120,14 @@ void main() {
     await databases.first.query(HoldingTable.tableName);
     await databases.first.query(AssetValuationTable.tableName);
     final version = await databases.first.rawQuery('PRAGMA user_version');
-    expect(version.single['user_version'], 9);
+    expect(version.single['user_version'], 10);
+    final accountColumns = await databases.first.rawQuery(
+      'PRAGMA table_info(accounts)',
+    );
+    expect(
+      accountColumns.map((column) => column['name']),
+      contains(AccountTable.accountNumber),
+    );
     final categoryIndexes = await databases.first.rawQuery(
       'PRAGMA index_list(categories)',
     );

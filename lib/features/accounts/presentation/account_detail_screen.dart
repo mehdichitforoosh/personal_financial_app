@@ -194,6 +194,13 @@ class _AccountOverview extends StatelessWidget {
             Text(
               '${strings.accountTypeName(account.type)} · ${strings.currencyName(account.currencyCode)} (${account.currencyCode})',
             ),
+            if (account.accountNumber != null && account.accountNumber!.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                '${strings.accountNumber}: ${account.accountNumber}',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
             if (account.isArchived) ...[
               const SizedBox(height: 8),
               Text(strings.archivedAccount),

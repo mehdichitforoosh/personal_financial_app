@@ -26,6 +26,7 @@ class SqliteAccountRepository implements AccountRepository {
       AccountTable.openingBalanceMinor: account.openingBalanceMinor,
       AccountTable.openingBalanceDate: account.openingBalanceDate
           .toIso8601String(),
+      AccountTable.accountNumber: account.accountNumber,
       AccountTable.createdAt: DateTime.now().toUtc().toIso8601String(),
       AccountTable.updatedAt: DateTime.now().toUtc().toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.abort);
@@ -42,6 +43,7 @@ class SqliteAccountRepository implements AccountRepository {
         accounts.${AccountTable.currencyCode},
         accounts.${AccountTable.openingBalanceMinor},
         accounts.${AccountTable.openingBalanceDate},
+        accounts.${AccountTable.accountNumber},
         accounts.${AccountTable.openingBalanceMinor}
           + COALESCE(SUM(ledger.${LedgerEntryTable.amountMinorSigned}), 0)
           AS current_balance_minor
@@ -69,6 +71,7 @@ class SqliteAccountRepository implements AccountRepository {
         accounts.${AccountTable.currencyCode},
         accounts.${AccountTable.openingBalanceMinor},
         accounts.${AccountTable.openingBalanceDate},
+        accounts.${AccountTable.accountNumber},
         accounts.${AccountTable.isArchived},
         accounts.${AccountTable.openingBalanceMinor}
           + COALESCE((
@@ -91,6 +94,7 @@ class SqliteAccountRepository implements AccountRepository {
     required String id,
     required String name,
     required AccountType type,
+    String? accountNumber,
   }) async {
     final database = await _databaseHelper.db;
     final now = DateTime.now().toUtc().toIso8601String();
@@ -99,6 +103,7 @@ class SqliteAccountRepository implements AccountRepository {
       {
         AccountTable.name: name,
         AccountTable.accountType: type.storageValue,
+        AccountTable.accountNumber: accountNumber,
         AccountTable.updatedAt: now,
       },
       where: '${AccountTable.id} = ? AND ${AccountTable.isArchived} = 0',
@@ -198,6 +203,7 @@ class SqliteAccountRepository implements AccountRepository {
       openingBalanceDate: DateTime.parse(
         row[AccountTable.openingBalanceDate]! as String,
       ),
+      accountNumber: row[AccountTable.accountNumber] as String?,
       isArchived: row[AccountTable.isArchived] == 1,
     );
   }

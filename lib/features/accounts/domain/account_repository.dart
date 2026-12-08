@@ -12,6 +12,7 @@ abstract interface class AccountRepository {
     required String id,
     required String name,
     required AccountType type,
+    String? accountNumber,
   });
 
   Future<void> archiveAccount(String id);
