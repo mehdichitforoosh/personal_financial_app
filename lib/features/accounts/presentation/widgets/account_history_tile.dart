@@ -60,7 +60,7 @@ class AccountHistoryTile extends ConsumerWidget {
             : expense.backgroundColor,
         child: Icon(
           isTransfer
-              ? EneftyIcons.arrow_swap_horizontal_outline
+              ? EneftyIcons.repeat_outline
               : isIncome
               ? EneftyIcons.money_recive_outline
               : EneftyIcons.money_send_outline,
